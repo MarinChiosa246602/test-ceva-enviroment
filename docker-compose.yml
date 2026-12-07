@@ -8,8 +8,9 @@
 # API into the memory of the page and are gone when the page restarts.
 services:
   ceva-app:
+    # Built on the server from the Dockerfile. No "image:" name on purpose: with one, Portainer's
+    # "re-pull image" tries to download ceva-app:local from Docker Hub, which does not exist.
     build: .
-    image: ceva-app:local
     container_name: ceva-app
     restart: unless-stopped
 
