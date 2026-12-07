@@ -1,25 +1,32 @@
 # The CEVA dashboard stack for the server's platform (Portainer, Docker Swarm).
 #
-# The image is NOT built here. Local-only tags such as ceva-app:local do not work on this
-# platform: every node has to pull the image from a registry. This one is already on the server:
-# ghcr.io/bredauniversityadsai/ceva-app, tagged with the commit it was built from. To use a newer
-# build, replace the tag below with that commit hash (see Images in Portainer) and redeploy.
+# The image is built by the "Build Image" workflow of this repository (.github/workflows/
+# build-image.yml) and pushed to ghcr.io, because every node of the platform has to pull the
+# image from a registry: local-only tags do not work. It holds the code only, no data and no model.
+# To use a newer build, replace the tag below with the commit hash of that build and redeploy.
 #
 # If the package is private, add the GHCR registry under Registries in Portainer and tick
-# "With registry authentication" (or "Pull latest image") when you press "Pull and redeploy".
+# "With registry authentication" when you press "Pull and redeploy".
 #
-# Edit this file and redeploy the stack. Do not change the running container (Duplicate/Edit) and
-# do not docker commit: Swarm manages the service and would undo it.
+# Edit this file and redeploy the stack. Do not change the running container (Duplicate/Edit):
+# Swarm manages the service and would undo it.
+#
+# NOTE: the page listens on 127.0.0.1 inside its container (apps/launch.py keeps it "this machine
+# only" and refuses another address), and this stack publishes no port. So it runs, but nothing
+# outside the container can open it yet. How apps are published on this platform, and who may open
+# a page that shows CEVA ticket text, is for the platform owner and CEVA to decide.
 services:
   ceva-app:
-    image: ghcr.io/bredauniversityadsai/ceva-app:b535a4b47c0425ebd00561c89966a674bde28ea7
+    image: ghcr.io/marinchiosa246602/test-ceva-enviroment:45ffcdc0b010bf328364c8df35656161bc312d57
+    # The start command is set here, so the platform cannot start the image without it.
+    command: ["/app/.venv/bin/ceva-app", "--server.port", "8501"]
     environment:
       CEVA_DATA_DIR: /data
       OLLAMA_URL: http://127.0.0.1:11434
     volumes:
-      # Writable: this image (the org's measurement-trust web app) creates /data/web at start and
-      # crashed in a restart loop when the volume was read-only.
-      - ceva-data:/data
+      # field_model.joblib of ceva-train goes in "10 Simulated TOPdesk (Plan B)" of this volume,
+      # read-only for the page. Without it the page uses the rules alone and says so.
+      - ceva-data:/data:ro
 
 volumes:
   ceva-data:
