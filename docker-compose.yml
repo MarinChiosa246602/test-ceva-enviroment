@@ -5,24 +5,32 @@
 # image from a registry: local-only tags do not work. It holds the code only, no data and no model.
 # To use a newer build, replace the tag below with the commit hash of that build and redeploy.
 #
-# If the package is private, add the GHCR registry under Registries in Portainer and tick
-# "With registry authentication" when you press "Pull and redeploy".
+# BEFORE YOU DEPLOY: set CEVA_APP_PASSWORD in the stack's environment variables in Portainer.
+# It is the password of the page, which shows CEVA ticket text. It is never written in this file
+# or in the repository. Without it the stack does not deploy (the line below stops it), and the
+# page itself refuses to start on a network address without a password (apps/launch.py).
+#
+# The page is published on port 32030 of the platform (reserved for this stack by the platform
+# owner), and listens inside the container on 8501. It is plain HTTP unless the platform puts
+# HTTPS in front of it.
+#
+# There is no Ollama on the platform, so the page runs on the rules alone (no meaning model, no
+# draft). Ask the platform owner before changing that.
 #
 # Edit this file and redeploy the stack. Do not change the running container (Duplicate/Edit):
 # Swarm manages the service and would undo it.
-#
-# NOTE: the page listens on 127.0.0.1 inside its container (apps/launch.py keeps it "this machine
-# only" and refuses another address), and this stack publishes no port. So it runs, but nothing
-# outside the container can open it yet. How apps are published on this platform, and who may open
-# a page that shows CEVA ticket text, is for the platform owner and CEVA to decide.
 services:
   ceva-app:
-    image: ghcr.io/marinchiosa246602/test-ceva-enviroment:45ffcdc0b010bf328364c8df35656161bc312d57
+    image: ghcr.io/marinchiosa246602/test-ceva-enviroment:ab8a1caf41ad2aa12a37dde2574650d14dbbd06f
     # The start command is set here, so the platform cannot start the image without it.
     command: ["/app/.venv/bin/ceva-app", "--server.port", "8501"]
     environment:
       CEVA_DATA_DIR: /data
-      OLLAMA_URL: http://127.0.0.1:11434
+      # "Only inside this container" (127.0.0.1) would make the page unreachable on the platform.
+      CEVA_SERVER_ADDRESS: 0.0.0.0
+      CEVA_APP_PASSWORD: ${CEVA_APP_PASSWORD:?Set CEVA_APP_PASSWORD in the stack environment variables in Portainer}
+    ports:
+      - "32030:8501"
     volumes:
       # field_model.joblib of ceva-train goes in "10 Simulated TOPdesk (Plan B)" of this volume,
       # read-only for the page. Without it the page uses the rules alone and says so.
