@@ -8,12 +8,12 @@
 # API into the memory of the page and are gone when the page restarts.
 services:
   ceva-app:
-    # Built on the server from the Dockerfile. Portainer needs an image name, but that name
-    # exists only on this server, so pull_policy: build makes Compose build it and never try
-    # to download it from Docker Hub.
+    # Built on the server from the Dockerfile. Portainer needs an image name, but ceva-app:local
+    # exists only on this server. When you press "Pull and redeploy", leave "Re-pull image"
+    # OFF, or Portainer tries to download it from Docker Hub and fails. (Portainer's compose
+    # parser rejects pull_policy, so it cannot be set here.)
     build: .
     image: ceva-app:local
-    pull_policy: build
     container_name: ceva-app
     restart: unless-stopped
 
