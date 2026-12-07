@@ -15,6 +15,9 @@ services:
     build: .
     image: ceva-app:local
     container_name: ceva-app
+    # The start command is set here too: on the server's platform the CMD of the Dockerfile was
+    # not used, and the container exited at once with code 0 and an empty log.
+    command: ["/app/.venv/bin/ceva-app", "--server.port", "8501"]
     restart: unless-stopped
 
     # The container shares the server's network, so its 127.0.0.1 is the server's 127.0.0.1.
