@@ -261,25 +261,57 @@ def test_only_the_ask_keeps_a_question_that_starts_with_the_hidden_name():
 
 # ---------------------------------------------------------------- the agent card app
 @pytest.fixture
-def app_on_made_up_data(made_up, monkeypatch):
-    """settings.py pointed at the made-up folder; everything is put back after the test."""
-    data, _, _ = made_up
-    monkeypatch.setenv("CEVA_DATA_DIR", str(data))
-    monkeypatch.delenv("OLLAMA_URL", raising=False)
+def app_on_fake_api(monkeypatch, keep_process_state):
+    """The app with the fake TOPdesk switched on.
+
+    This is the tests' own door: the app offers no made-up tickets otherwise. The tickets still
+    come through the API client, like the real ones.
+    """
+    monkeypatch.setenv("CEVA_APP_REHEARSAL", "1")
     monkeypatch.setattr(urllib.request, "_opener", None)  # the app installs a no-proxy opener
     monkeypatch.setattr(draft, "OLLAMA_URL", "http://127.0.0.1:9")  # no Ollama: the draft stays off
-    importlib.reload(settings)
     st.cache_resource.clear()
+    yield
+    st.cache_resource.clear()
+
+
+@pytest.fixture
+def app_on_made_up_data(made_up, monkeypatch, app_on_fake_api):
+    """As app_on_fake_api, with settings.py pointed at the made-up folder.
+
+    That folder holds the words-only model of ceva-train. Everything is put back after the test.
+    """
+    data, _, _ = made_up
+    monkeypatch.setenv("CEVA_DATA_DIR", str(data))
+    importlib.reload(settings)  # SIM_DIR (where the app looks for field_model.joblib) follows
     yield data
     monkeypatch.delenv("CEVA_DATA_DIR")
     importlib.reload(settings)  # back to the defaults for the other tests
     st.cache_resource.clear()
 
 
-def test_every_page_of_the_app_runs_on_made_up_data(app_on_made_up_data):
+def read_fake_tickets(at):
+    """Switch the fake TOPdesk on in the connect form and press 'Read the tickets'."""
+    at.sidebar.checkbox(key="live_fake").check().run()
+    [read] = [b for b in at.sidebar.button if b.label == "Read the tickets"]
+    return read.click().run()
+
+
+def test_every_page_of_the_app_runs_on_tickets_read_through_the_api(app_on_fake_api):
     at = AppTest.from_file(str(APPS / "agent_card.py"), default_timeout=120).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert not any(c.value.startswith("Helper:") for c in at.caption)  # no tickets read yet
+    at = read_fake_tickets(at)
     assert not at.exception, [e.value for e in at.exception]
     assert any(c.value.startswith("Helper:") for c in at.caption)  # the proposals are shown
     for page in ("Agent card (steps 1 to 7)", "Results on unseen tickets"):
         at.sidebar.radio[0].set_value(page).run()
         assert not at.exception, (page, [e.value for e in at.exception])
+
+
+def test_the_trained_model_of_the_data_folder_is_used_on_api_tickets(app_on_made_up_data):
+    at = AppTest.from_file(str(APPS / "agent_card.py"), default_timeout=120).run()
+    at = read_fake_tickets(at)
+    assert not at.exception, [e.value for e in at.exception]
+    assert any(c.value.startswith("Helper:") for c in at.caption)
+    assert not any("rules only" in c.value for c in at.sidebar.caption)  # the model was found
