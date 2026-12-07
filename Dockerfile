@@ -15,18 +15,35 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
+    UV_HTTP_TIMEOUT=120 \
+    UV_HTTP_RETRIES=10 \
     PYTHONUNBUFFERED=1
+
+# A build on a server can hit a short DNS or network failure ("dns error ... Try again") while
+# it downloads the packages. Each uv sync below is tried up to 5 times, 15 seconds apart, and the
+# build still stops if all 5 fail. A proxy needs no setting here: Docker passes the HTTP_PROXY,
+# HTTPS_PROXY and NO_PROXY build arguments on to the build steps by itself.
 
 WORKDIR /app
 
 # 1. the packages first (cached while pyproject.toml and uv.lock do not change)
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN n=0; \
+    until uv sync --frozen --no-dev --no-install-project; do \
+      n=$((n+1)); \
+      if [ "$n" -ge 5 ]; then exit 1; fi; \
+      echo "uv sync failed, trying again ($((n+1)) of 5) in 15 s"; sleep 15; \
+    done
 
 # 2. then the helper itself
 COPY src ./src
 COPY research ./research
-RUN uv sync --frozen --no-dev
+RUN n=0; \
+    until uv sync --frozen --no-dev; do \
+      n=$((n+1)); \
+      if [ "$n" -ge 5 ]; then exit 1; fi; \
+      echo "uv sync failed, trying again ($((n+1)) of 5) in 15 s"; sleep 15; \
+    done
 
 # A user without rights: the app only needs to read /app and to write in /tmp.
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin ceva

@@ -8,7 +8,11 @@
 # API into the memory of the page and are gone when the page restarts.
 services:
   ceva-app:
-    build: .
+    build:
+      context: .
+      # The build steps use the server's own network and DNS. Without this, the
+      # "uv sync" step can fail with "dns error ... files.pythonhosted.org".
+      network: host
     image: ceva-app:local
     container_name: ceva-app
     restart: unless-stopped
