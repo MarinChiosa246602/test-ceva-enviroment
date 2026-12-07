@@ -1,0 +1,77 @@
+name: Build Image
+
+# Builds the dashboard image from the Dockerfile and pushes it to the GitHub Container Registry
+# (ghcr.io/<owner>/<repository>), tagged with the commit hash and "latest". The server's
+# platform cannot use an image built on its own machines: every node has to pull it from a
+# registry, so this is where the image for the Portainer stack comes from.
+#
+# The image holds the code only (see .dockerignore): no data, no model, no token.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pyproject.toml
+      - uv.lock
+      - README.md
+      - src/**
+      - research/**
+      - .github/workflows/build-image.yml
+  workflow_dispatch:
+
+# A new push cancels the build it superseded.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Deny by default, then grant per job.
+permissions: {}
+
+jobs:
+  image:
+    name: Build and push the image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Needed to push to ghcr.io with the workflow's own token (no password of yours).
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Name the image
+        id: image
+        env:
+          REPOSITORY: ${{ github.repository }}
+        # ghcr.io only accepts lower case.
+        run: echo "name=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:latest
+          # Links the package to this repository, so it takes the repository's visibility.
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # A plain image manifest, without attestations, for the server's platform.
+          provenance: false
+          sbom: false
