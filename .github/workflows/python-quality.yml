@@ -1,0 +1,130 @@
+name: Python Quality
+
+# Lint, format, and test, all through uv.
+#
+# Every job runs "uv sync --locked", which refuses to proceed if uv.lock does
+# not match pyproject.toml. That is deliberate: A pipeline that silently
+# re-resolves dependencies is a pipeline that cannot reproduce last week's
+# result, and your report depends on last week's result.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  push:
+    branches: [main, dev]
+
+# A new push to the same branch cancels the run it superseded. On a busy team (So busy)
+# this is the single cheapest saving available.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Deny by default, then grant per job. Nothing here needs write access.
+permissions: {}
+
+env:
+  # Pin the tool as well as the dependencies. uv is pre-1.0 and can change
+  # resolution behaviour between minor versions.
+  UV_VERSION: "0.12.6"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - name: Install the project
+        run: uv sync --locked
+
+      - name: Run Ruff
+        # Every Python file in the repository: src/, tests/, research/, tools/ and the root.
+        # Only the folders in extend-exclude of pyproject.toml are skipped (the notebooks).
+        run: uv run ruff check --output-format=github .
+
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - name: Install the project
+        run: uv sync --locked
+
+      - name: Check formatting
+        id: format-check
+        run: uv run ruff format --check --diff .
+
+      - name: Explain the failure
+        if: failure() && steps.format-check.outcome == 'failure'
+        run: |
+          cat <<'MESSAGE'
+          ::error::Code is not formatted.
+
+          Fix it in one command, then commit the result:
+
+            uv run ruff format .
+
+          To stop this happening again, install the pre-commit hooks:
+
+            uv run pre-commit install
+
+          MESSAGE
+          exit 1
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - name: Install the project
+        run: uv sync --locked
+
+      - name: Check for client data
+        # Fails on a filled supplier list, a data file that is not on the allow-list, or a
+        # notebook with outputs. Prints counts and file paths only, never a value.
+        # The rules are in docs/decisions/0004-client-data-rules.md.
+        run: uv run python tools/check_client_data.py
+
+      - name: Run tests
+        # The folders are set by testpaths in pyproject.toml: tests/ (the helper in
+        # src/ceva_helper), research/tests/ (the benchmark and the research scripts) and
+        # tools/tests/ (the client-data check). Made-up data only, and OLLAMA_URL points at a
+        # closed port, so no test can reach a model.
+        env:
+          OLLAMA_URL: http://127.0.0.1:9
+        run: uv run pytest --verbose

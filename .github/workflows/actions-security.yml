@@ -1,0 +1,49 @@
+name: Actions Security
+
+# Validates Actions and runs with zizmor.
+
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - .github/workflows/**
+      - .github/dependabot.yml
+      - .pre-commit-config.yaml
+  push:
+    branches: [main, dev]
+  schedule:
+    # Weekly, so a newly published audit rule finds you before the big bad wolf.
+    - cron: "0 6 * * 1"
+
+# Cancel superseded runs on the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  zizmor:
+    name: Workflow Audit
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Do not leave a usable token in .git/config on the runner.
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@3dc1ecc9bcb9e94e9b2c709687979e1298497054 # v0.6.2
+        with:
+          # It will show annotations and let the job fail. Not an Issue. A feature.
+          #
+          # If your repository is public, flip these two: advanced-security
+          # to true and annotations to false. They are mutually exclusive.
+          advanced-security: false
+          annotations: true

@@ -1,0 +1,95 @@
+"""Where the helper finds its data and the local AI models.
+
+Change these with environment variables, never in the code, so the same code runs on every laptop:
+    CEVA_DATA_DIR     the folder with CEVA's files (01 Tickets, 02 Request and Action text, 03 Reference)
+                      and our own data folders (10, 11)
+                      default: the folder "data" in the code folder, next to src/ (in .gitignore)
+    OLLAMA_URL        the local Ollama server; default http://127.0.0.1:11434 (this laptop only)
+    CEVA_EMBED_MODEL  the embedding model in Ollama for the meaning model (ensemble.py); default bge-m3
+    CEVA_DRAFT_MODEL  the model in Ollama that writes the draft message (draft.py); ceva-check-setup
+                      checks the same one; default DEFAULT_DRAFT_MODEL below (Ministral 3 14B)
+    CEVA_TICKETS_FILE the ticket list export (xlsx, sheet "first line call"); default the 5 Oct file in 01 Tickets
+    CEVA_TEXT_FILE    the Request and Action text export (csv: naam, verzoek, actie); default the 3 Oct file in 02
+    CEVA_TEST_START   the build learns from tickets before this day and tests on the ones from it; default 2026-07-01
+
+The files that ship inside the package (registry.yaml and rules/learned_rules.json in this folder)
+are found with importlib.resources, so they are found the same way in every install.
+"""
+
+import os
+import urllib.parse
+import urllib.request
+from importlib.resources import files
+from pathlib import Path
+
+
+def project_dir(start=None):
+    """The code folder: the nearest folder upwards with a pyproject.toml (uv finds it the same way).
+
+    We look upwards from this file first. In the code folder it sits in src/ceva_helper/core, so
+    this finds the code folder from whatever folder you run a command in. Only when there is no
+    pyproject.toml above this file (an installed copy outside a project) we look upwards from the
+    folder you run the command in, and with none there either, that folder itself.
+    """
+    starts = [Path(start)] if start else [Path(__file__).parent, Path.cwd()]
+    for begin in starts:
+        here = begin.resolve()
+        for folder in (here, *here.parents):
+            if (folder / "pyproject.toml").is_file():
+                return folder
+    return starts[-1].resolve()
+
+
+PROJECT_DIR = project_dir()  # the code folder (the one with pyproject.toml)
+REPO = PROJECT_DIR  # the same folder, under the name the notebook uses
+# the package itself (src/ceva_helper) and the files that ship inside it (package data)
+PACKAGE_DIR = Path(str(files("ceva_helper")))
+PACKAGE_DATA = files("ceva_helper.core")
+REGISTRY_FILE = PACKAGE_DATA / "registry.yaml"
+RULES_FILE = PACKAGE_DATA / "rules" / "learned_rules.json"
+# CEVA's supplier list as a dictionary (written by ceva-import-suppliers); data, not code
+SUPPLIERS_PY = PACKAGE_DIR / "lists" / "suppliers.py"
+DATA_DIR = Path(os.environ.get("CEVA_DATA_DIR", PROJECT_DIR / "data"))
+MADE_UP_DIR = PROJECT_DIR / "made_up_data"  # default folder of ceva-made-up-data
+SIM_DIR = DATA_DIR / "10 Simulated TOPdesk (Plan B)"
+FIRST_MESSAGE_FILE = (
+    DATA_DIR / "11 First message to colleague" / "first_message_to_colleague.parquet"
+)
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+EMBED_MODEL = os.environ.get("CEVA_EMBED_MODEL", "bge-m3")
+# the draft model: Ministral 3 14B Instruct 2512 (Mistral AI, 4-bit); an empty CEVA_DRAFT_MODEL (or
+# only spaces) also means this one. The Qwen model it replaced stays here for the benchmark rows
+# and the tests that were measured with it.
+DEFAULT_DRAFT_MODEL = "hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M"
+QWEN_DRAFT_MODEL = "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"
+DRAFT_MODEL = os.environ.get("CEVA_DRAFT_MODEL", "").strip() or DEFAULT_DRAFT_MODEL
+# the two export files the build reads; a newer export can keep its own file name
+TICKETS_FILE = Path(
+    os.environ.get("CEVA_TICKETS_FILE")
+    or DATA_DIR / "01 Tickets" / "2026-10-05 Logged tickets 2025-2026 (with Site).xlsx"
+)
+TEXT_FILE = Path(
+    os.environ.get("CEVA_TEXT_FILE")
+    or DATA_DIR
+    / "02 Request and Action text"
+    / "2026-10-03 Requests-actions 2025-2026 (anonymized, UTF-8).csv"
+)
+TEST_START = os.environ.get("CEVA_TEST_START") or "2026-07-01"
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def local_ollama_only(url=None):
+    """Make sure every call to Ollama stays on this laptop. Call it before the first Ollama call.
+
+    We send the email text to Ollama. So we stop when OLLAMA_URL points at another computer, and we make
+    every urllib call in this program skip the proxy settings of the laptop (company or guest network),
+    so a proxy never gets that text. Tests that replace urllib.request.urlopen keep working.
+    """
+    url = OLLAMA_URL if url is None else url
+    host = urllib.parse.urlsplit(url).hostname or ""
+    if host not in LOCAL_HOSTS:
+        raise SystemExit(
+            f"OLLAMA_URL is {url}, which is not this laptop. Set it to http://127.0.0.1:11434 (or remove "
+            "it): the email text must never leave the laptop."
+        )
+    urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))

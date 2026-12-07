@@ -1,0 +1,93 @@
+name: Docs
+
+# Builds the API documentation of the helper (src/ceva_helper) from its docstrings on every
+# pull request, so a broken docstring or import shows up in review.
+#
+# Publishing to GitHub Pages is switched off on purpose (Docs Publish below). pdoc shows module
+# values, and some of them come from CEVA, for example the warehouse table in
+# ceva_helper.lists.warehouses. See docs/decisions/0004-client-data-rules.md, rule 6.
+# The built pages stay available as the artifact of the Docs Build job.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  push:
+    branches: [main]
+
+concurrency:
+  # Never cancel a publish mid-flight; queue it instead.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+env:
+  UV_VERSION: "0.12.6"
+
+jobs:
+  build:
+    name: Docs Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - name: Install the project and pdoc
+        # pdoc is in its own dependency group, so the helper's own install stays the same as
+        # the one CEVA has.
+        run: uv sync --locked --group docs
+
+      - name: Build API documentation
+        # pdoc takes importable module names. "uv sync" installed ceva_helper in editable mode.
+        # Left out on purpose:
+        #   - the two Streamlit pages (ceva_helper.apps.agent_card and topdesk_page): a page runs
+        #     its code when it is imported, so pdoc would start it. Only the launcher is shown.
+        #   - the supplier list (ceva_helper.lists.suppliers): empty on GitHub, but on a laptop
+        #     it can hold CEVA's list, and pdoc would print it.
+        # A "!" name removes that module and everything under it. The modules named after it
+        # are added back. Leaving out a whole package also keeps pdoc from importing the files
+        # in it to list them.
+        run: >-
+          uv run --locked --group docs pdoc --output-directory site
+          ceva_helper
+          '!ceva_helper\.apps'
+          ceva_helper.apps.launch
+          '!ceva_helper\.lists'
+          ceva_helper.lists.supplier_names
+          ceva_helper.lists.warehouses
+
+      - name: Upload the built documentation
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  publish:
+    name: Docs Publish
+    # Switched off: we do not publish these pages (see the note at the top). To switch it on
+    # again, the team first decides it in a new decision record.
+    if: false
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write      # Publish the built site to GitHub Pages.
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0

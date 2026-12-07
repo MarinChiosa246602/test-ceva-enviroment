@@ -1,0 +1,109 @@
+name: Protect Main
+
+# Two guards on the production branch:
+#   1. Only dev or hotfix/* may open a Pull Request into main.
+#   2. Every commit in the Pull Request must be signed and verified.
+#
+# The signature job runs on every Pull Request, not only those into main,
+# so an unsigned commit is caught on the way into dev rather than at the end.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Deny by default, then grant per job.
+permissions: {}
+
+jobs:
+  merge-source:
+    name: Merge Source
+    # Only relevant for Pull Requests aimed at the production branch.
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Validate merge source
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          if [[ "$BRANCH_NAME" == "dev" ]] \
+            || [[ "$BRANCH_NAME" == hotfix/* ]]; then
+            echo "Merge from '$BRANCH_NAME' into main is allowed."
+            exit 0
+          fi
+
+          echo "::error::Cannot merge '$BRANCH_NAME' directly into main."
+          cat <<'EOF'
+
+          Work flows in one direction:
+
+            <working-branch>  ->  dev  ->  main
+
+          Only dev and hotfix/* may target main.
+
+          Retarget this Pull Request at dev using the "Edit" button next to
+          the title, then open a separate dev -> main Pull Request when the
+          work is ready to be released.
+
+          A hotfix/* branch may target main when something is broken during
+          a demonstration or client session. Merge it back into dev straight
+          afterwards, or dev and main will drift apart.
+
+          EOF
+          exit 1
+
+  signed-commits:
+    name: Signed Commits
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read       # Required by the gh CLI to resolve the repository.
+      pull-requests: read  # Read the commit list and its signature status.
+    steps:
+      - name: Verify every commit is signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Get signature status per commit, collect the unverified ones.
+          UNVERIFIED=$(gh api \
+            "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --paginate \
+            --jq '.[] | select(.commit.verification.verified == false)
+                  | "\(.sha[0:8])  \(.commit.author.name)  \(.commit.message | split("\n")[0])"')
+
+          if [[ -z "$UNVERIFIED" ]]; then
+            echo "All commits are signed and verified."
+            exit 0
+          fi
+
+          echo "::error::This Pull Request contains unverified commits."
+          echo ""
+          echo "Unverified commits:"
+          echo "$UNVERIFIED"
+          cat <<'EOF'
+
+          Set up signing once, then re-sign the commits on this branch.
+
+          Configure signing with an SSH key you already have:
+
+            git config --global gpg.format ssh
+            git config --global user.signingkey ~/.ssh/id_ed25519.pub
+            git config --global commit.gpgsign true
+
+          Add the same public key to GitHub a second time, under
+          Settings > SSH and GPG keys > New SSH key, with the key type set
+          to "Signing Key". A key added only for authentication will not
+          mark your commits as verified.
+
+          Re-sign the commits already on this branch:
+
+            git rebase --exec 'git commit --amend --no-edit -S' origin/dev
+            git push --force-with-lease
+
+          EOF
+          exit 1

@@ -1,0 +1,156 @@
+[build-system]
+# uv's own build backend: the same tool as the installer, no extra build tool to trust.
+requires = ["uv_build>=0.11.17,<0.13"]
+build-backend = "uv_build"
+
+[project]
+name = "ceva-ticket-helper"
+version = "0.1.0"
+description = "Helper for the Account Support team: reads the first email of a ticket and proposes TOPdesk fields. A model proposes, an agent confirms."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    # Runtime packages of the helper and the words model, at the exact versions we tested.
+    # The same pins as in the handover package (docs/decisions/0005-package-version-policy.md).
+    "joblib==1.6.0",
+    "matplotlib==3.10.9",
+    "numpy==2.2.6",
+    "openpyxl==3.1.5",
+    "pandas==2.3.3",
+    "pyarrow==25.0.1",
+    "pyyaml==6.0.3",
+    "scikit-learn==1.7.2",
+    "streamlit==1.65.0",
+]
+
+# One command per job. uv run <command> works from any folder inside the code folder.
+# Each one also runs as: uv run python -m <the module before the colon>
+[project.scripts]
+ceva-check-setup = "ceva_helper.commands.check_setup:main"
+ceva-made-up-data = "ceva_helper.commands.make_made_up_data:main"
+ceva-build = "ceva_helper.commands.build:main"
+ceva-train = "ceva_helper.commands.train:main"
+ceva-export-rules = "ceva_helper.commands.export_rules:main"
+ceva-import-suppliers = "ceva_helper.commands.import_suppliers:main"
+ceva-warehouse = "ceva_helper.lists.warehouses:main"
+ceva-measure-speed = "ceva_helper.commands.measure_speed:main"
+ceva-topdesk-test = "ceva_helper.topdesk.readonly_test:main"
+ceva-fake-topdesk = "ceva_helper.topdesk.fake_server:main"
+ceva-app = "ceva_helper.apps.launch:agent_card"
+ceva-topdesk-page = "ceva_helper.apps.launch:topdesk_page"
+ceva-monitor = "ceva_helper.commands.monitor:main"
+
+[dependency-groups]
+# Installed by "uv sync" (dev is uv's default group): the tests and the code checks.
+# pytest and ruff are the same as in the handover package. pre-commit is for the team only
+# (the hooks in .pre-commit-config.yaml); the handover package does not have it.
+dev = [
+    "pre-commit==4.7.0",
+    "pytest==9.1.1",
+    "ruff==0.17.1",
+]
+# Only for the walkthrough notebook and our research notebooks: uv sync --group notebook
+notebook = [
+    "ipykernel==7.4.0",
+    "jupyterlab==4.6.6",
+    "nbconvert==7.17.2",
+]
+# Only for the Docs Build job in CI: uv sync --group docs
+docs = [
+    "pdoc==16.0.0",
+]
+
+[tool.uv.build-backend]
+# the import name differs from the project name (ceva_ticket_helper would be the default)
+module-name = "ceva_helper"
+module-root = "src"
+# a filled supplier list is client data: never put it in a wheel or a source archive
+source-exclude = ["ceva_helper/lists/suppliers.py"]
+
+# ---------------------------------------------------------------------------
+# Ruff: one tool for both linting and formatting.
+# The pipeline runs exactly what you run locally, so nothing drifts.
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# The folders that hold our own modules, so the import sorter knows them as first-party:
+# the helper (src), the research scripts and their sibling files, and the repo tools.
+src = ["src", "tests", "research", "research/benchmark_messages", "tools", "research/evaluation"]
+# The walkthrough notebook and the research notebooks (history) are not linted.
+extend-exclude = [".venv", "notebook", "research/notebooks"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors.
+    "W",   # pycodestyle warnings.
+    "F",   # Pyflakes: unused imports, undefined names.
+    "I",   # isort: import ordering.
+    "N",   # pep8-naming.
+    "UP",  # pyupgrade: modern syntax.
+    "B",   # flake8-bugbear: likely bugs.
+    "A",   # flake8-builtins: shadowed builtins.
+    "C4",  # flake8-comprehensions.
+    "SIM", # flake8-simplify.
+    "PTH", # Prefer pathlib over os.path.
+    "S",   # flake8-bandit: common security mistakes.
+    "D",   # pydocstyle: docstrings, which the docs build depends on.
+    "TID", # flake8-tidy-imports: no relative imports (see below).
+]
+
+ignore = [
+    "D100", # Missing docstring in public module.
+    "D104", # Missing docstring in public package.
+    "E501", # Line length, handled by the formatter.
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# one import style in the whole project: from ceva_helper.core import pipeline
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+known-first-party = ["ceva_helper"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests do not need docstrings, and assert is the whole point of them.
+"tests/**" = ["D103", "S101"]
+"research/tests/**" = ["D103", "S101"]
+"research/evaluation/tests/**" = ["D103", "S101"]
+# The tests of the client-data check also start git in a temporary folder.
+"tools/tests/**" = ["D103", "S101", "S603", "S607"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "research/tests", "tools/tests", "research/evaluation/tests"]
+# importlib: the tests import the installed package (ceva_helper), never a file by its folder.
+# The research tests also import the research files flat (import scores), so these two folders
+# are on the path for pytest only. Research module names must be unique (see research/README.md).
+pythonpath = ["research", "research/benchmark_messages", "research/evaluation"]
+addopts = "--strict-markers --import-mode=importlib"
+
+# ---------------------------------------------------------------------------
+# Pyright / Pylance (the editor's type checker; not run in CI)
+# ---------------------------------------------------------------------------
+
+[tool.pyright]
+# The research files import each other flat (import run_evaluation), like pytest's pythonpath
+# above, so the editor needs the same folders to find them.
+extraPaths = ["research", "research/benchmark_messages", "research/evaluation"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+exclude = [".venv", "notebook", "research/notebooks", "**/__pycache__"]

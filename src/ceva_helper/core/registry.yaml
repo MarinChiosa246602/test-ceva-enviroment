@@ -1,0 +1,79 @@
+# Template registry
+# Source: CEVA Account Support guidelines LVB (9 templates) and OWN (7 templates), section 5.
+# One file describes every template. The engine reads it; when a template changes, edit this file, not the code.
+# Every check is advice: the helper never refuses an email. The agent decides whether to ask bol for a missing line.
+
+version: "2026-10-11"
+client: bol
+
+# Field names used below, with the label spellings that count as that field.
+fields:
+  type:            {labels: ["type verzoek"]}
+  location:        {labels: ["locatie", "warehouse", "location", "site"]}
+  seller_id:       {labels: ["seller id", "sellerid", "seller-id"]}
+  owner:           {labels: ["owner"]}
+  supplier:        {labels: ["leverancier", "supplier id", "supplier", "leverancier id"]}
+  problem:         {labels: ["probleembeschrijving", "probleembeschrijving/ te onderzoeken", "probleembeschrijving/te onderzoeken", "te onderzoeken", "vraag/ beschrijving", "vraag/beschrijving", "vraag", "beschrijving"]}
+  scp_link:        {labels: ["scp link", "link scp"]}
+  order_nr:        {labels: ["order nr", "order nr.", "ordernummer", "bestelnummer", "bestelnummers"]}
+  request_text:    {labels: ["verzoek"]}
+  old_seller_id:   {labels: ["oude sellerid", "oude seller id"]}
+  new_seller_id:   {labels: ["nieuwe sellerid", "nieuwe seller id"]}
+  packlist:        {labels: ["packlist", "paklijst", "packlist + delivery date", "packlist(s)"]}
+  shipment_id:     {labels: ["shipment id"]}
+  products:        {special: product_codes}   # present when the email holds at least one product code
+
+# Request type spellings -> template name
+type_aliases:
+  voorraadcontrole: Voorraadcontrole
+  voorraadcheck: Voorraadcontrole
+  hermeting: Hermeting
+  hermetingsverzoek: Hermeting
+  missende items/zending: Missende items/zending
+  missende items: Missende items/zending
+  missende zending: Missende items/zending
+  surplus: Surplus
+  omstickerverzoek: Omstickerverzoek
+  owner omzetten: Owner omzetten
+  ombundelverzoek/ ompakverzoek: Ombundelverzoek/Ompakverzoek
+  ombundelverzoek/ompakverzoek: Ombundelverzoek/Ompakverzoek
+  ombundelverzoek: Ombundelverzoek/Ompakverzoek
+  ompakverzoek: Ombundelverzoek/Ompakverzoek
+  retouren: Retouren
+  retour: Retouren
+  ander: Ander
+  anders: Ander
+  inbound vragen: Inbound vragen
+  ompak/uitpak verzoek: Ompak/uitpak verzoek
+  cadeaubonnen: Cadeaubonnen
+
+# Required (starred) fields per stream and template, as in the guidelines.
+templates:
+  LVB:
+    Voorraadcontrole:              {required: [type, location, seller_id, products, problem]}
+    Hermeting:                     {required: [type, location, seller_id, products]}
+    Missende items/zending:        {required: [type, location, seller_id, products], optional: [packlist, problem]}
+    Surplus:                       {required: [type, location, seller_id, products], optional: [packlist, problem]}
+    Omstickerverzoek:              {required: [type, location, seller_id, products], optional: [packlist, problem]}
+    Owner omzetten:                {required: [type, location, products, old_seller_id, new_seller_id], optional: [problem]}
+    Ombundelverzoek/Ompakverzoek:  {required: [type, location, seller_id], optional: [products, problem]}
+    Retouren:                      {required: [type, location, seller_id, products], optional: [problem]}
+    Ander:                         {required: [type, location, seller_id, products], optional: [problem]}
+  OWN:
+    Voorraadcontrole:              {required: [type, location, owner, products, problem], optional: [order_nr]}
+    Missende items/zending:        {required: [type, location, supplier, scp_link], optional: [shipment_id, products, problem]}
+    Inbound vragen:                {required: [type, location, supplier], optional: [shipment_id, packlist, scp_link, problem]}
+    Ompak/uitpak verzoek:          {required: [type, location], optional: [problem]}
+    Retouren:                      {required: [type, location, order_nr, request_text]}
+    Cadeaubonnen:                  {required: [type, location, problem], optional: [order_nr]}
+    Ander:                         {required: [type, location], optional: [problem]}
+
+# History check settings
+history:
+  window_days: 60
+
+# Sender names of warehouse or system mailboxes. Used in live text mode only
+# (CEVA_TEXT_MODE=live), where senders have real names instead of PERSON tokens.
+# A sender is a mailbox when it holds one of these names (case does not matter) and the
+# email has no Type line. Empty until CEVA names the mailboxes. Example: ["warehouse desk"]
+mailboxes: []

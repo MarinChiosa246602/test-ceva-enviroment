@@ -1,0 +1,64 @@
+# Runs the same checks as the pipeline, but before the commit leaves your
+# machine. Install once with:
+#
+#   uv run pre-commit install
+#
+# After that it runs automatically on every commit.
+#
+# Note on pinning: The hooks below use version tags rather than commit SHAs,
+# unlike the GitHub Actions in .github/workflows/. That is a deliberate
+# trade-off. Dependabot keeps SHA-pinned Actions current for you; nothing
+# does that for pre-commit, so a SHA here would simply rot. Keep these fresh
+# with "uv run pre-commit autoupdate" instead.
+
+repos:
+  # Our own check, the same one as the "Check for client data" step in CI. It looks at
+  # what you are about to commit: a filled supplier list, a data file that is not on the
+  # allow-list, or a notebook with outputs stops the commit. Counts and paths only.
+  - repo: local
+    hooks:
+      - id: check-client-data
+        name: client data check (tools/check_client_data.py)
+        entry: uv run --locked python tools/check_client_data.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Ruff from uv.lock (the same version as CI), not a second copy at another version.
+      # --force-exclude keeps the folders in extend-exclude of pyproject.toml out, also when
+      # pre-commit names their files.
+      - id: ruff-check
+        name: ruff check (locked version)
+        entry: uv run --locked ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format (locked version)
+        entry: uv run --locked ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.29.0
+    hooks:
+      # Catches unpinned actions and template injection before you push,
+      # rather than after the Actions Security workflow has already failed.
+      - id: zizmor
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        # Models and datasets belong in storage, not in git history.
+        args: [--maxkb=5000]
+      - id: detect-private-key
+      - id: no-commit-to-branch
+        # Belt and braces alongside the branch rulesets.
+        args: [--branch, main, --branch, dev]

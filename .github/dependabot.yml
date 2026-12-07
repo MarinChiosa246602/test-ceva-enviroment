@@ -1,0 +1,86 @@
+# Dependabot keeps your dependencies and your pinned Actions current.
+#
+# Two things worth understanding before you edit this:
+#
+#   1. The cooldown below deliberately delays updates. When a package version
+#      is compromised, the window between publication and discovery is where
+#      the damage happens. Waiting a few days means someone else finds it first. Aha !
+#
+#   2. Dependabot updates SHA-pinned Actions for you, rewriting both the SHA
+#      and the trailing version comment. This is why pinning to a SHA does not
+#      mean living on an old version forever.
+
+version: 2
+
+updates:
+  # ---------------------------------------------------------------------
+  # Python dependencies, read from pyproject.toml and uv.lock.
+  # ---------------------------------------------------------------------
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+
+    # Wait before opening a Pull Request for a newly published version.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+
+    # One Pull Request for the safe stuff, separate ones for majors.
+    groups:
+      python-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+    # PAUSED until the hand-in on 15 Jan 2027: no version update pull requests for the
+    # Python packages. We keep the package versions we tested the helper with, see
+    # docs/decisions/0005-package-version-policy.md.
+    # 0 stops version updates for this ecosystem only. GitHub gives security updates their
+    # own fixed limit of 10 open pull requests, so security fixes still come (with
+    # "Dependabot security updates" switched on in Settings). We did not use "ignore",
+    # because ignore rules also apply to security updates.
+    # After 15 Jan 2027: set this back to 5 in a small pull request.
+    open-pull-requests-limit: 0
+
+    labels:
+      - dependencies
+      - python
+
+    commit-message:
+      prefix: chore
+      include: scope
+
+  # ---------------------------------------------------------------------
+  # GitHub Actions. This is the one people forget, and it is the one that
+  # has actually been exploited. Quite a bit.
+  # ---------------------------------------------------------------------
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+
+    cooldown:
+      default-days: 7
+
+    groups:
+      actions-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+    open-pull-requests-limit: 5
+
+    labels:
+      - dependencies
+      - github-actions
+
+    commit-message:
+      prefix: ci
+      include: scope

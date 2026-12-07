@@ -1,0 +1,82 @@
+[
+  {
+    "id": "MU-001",
+    "subcategory": "Hermetingsverzoek",
+    "request_type": "Hermeting",
+    "site": "BFC2",
+    "email_body": "Type verzoek: Hermeting\nLocatie: BFC2\nSeller ID: 400123\nEAN: 2222222222201\nProbleembeschrijving: De afmetingen in het systeem kloppen niet. Het product is 30 x 20 x 10 cm en weegt 2,5 kg, maar het systeem zegt 50 x 40 x 30 cm. Graag opnieuw meten.",
+    "reference_1": "Hi,\n\nCould you please re-measure this item? The seller says the dimensions in the system are wrong: the product should be 30 x 20 x 10 cm and 2,5 kg, the system shows 50 x 40 x 30 cm.\n\nLocatie: BFC2\nSeller ID: 400123\nEAN: 2222222222201\n\nThanks",
+    "reference_2": "Hi team,\n\nCan you measure this product again and check the weight? According to the seller the system has the wrong size (50 x 40 x 30 cm, it should be 30 x 20 x 10 cm and 2,5 kg).\n\nLocatie: BFC2\nSeller ID: 400123\nEAN: 2222222222201\n\nKind regards",
+    "ask_kinds": ["measure"]
+  },
+  {
+    "id": "MU-002",
+    "subcategory": "Missende items",
+    "request_type": "Missende items/zending",
+    "site": "BFC1",
+    "email_body": "Type verzoek: Missende items/zending\nLocatie: BFC1\nSeller ID: 400456\nEAN: 2222222222202\nAantal: 12 stuks\nProbleembeschrijving: Op 3 oktober 2026 zijn 12 stuks aangeleverd, maar er staan 0 stuks op voorraad. De zending is wel ontvangen volgens de track and trace.",
+    "reference_1": "Hi,\n\nCould you please search the stock location for this item? The seller delivered 12 pieces on 3 October 2026 but the stock shows 0, while the shipment was received according to track and trace.\n\nLocatie: BFC1\nSeller ID: 400456\nEAN: 2222222222202\n\nThanks",
+    "reference_2": "Hello,\n\nCan you look for these items in the warehouse? 12 pieces were delivered on 3 October 2026 and the shipment was received, but the stock level is 0.\n\nLocatie: BFC1\nSeller ID: 400456\nEAN: 2222222222202\n\nThanks a lot",
+    "ask_kinds": ["search"]
+  },
+  {
+    "id": "MU-003",
+    "subcategory": "Missende items",
+    "request_type": "Missende items/zending",
+    "site": "BFC2",
+    "email_body": "Type verzoek: Missende items/zending\nLocatie: BFC2\nSeller ID: 400789\nEAN: 2222222222203\nAantal: 4 stuks\nProbleembeschrijving: Zending niet ontvangen. De partner zegt dat de zending op 5 november 2026 is afgeleverd, maar er is niets ingeboekt. Kunnen jullie de inbound controleren?",
+    "reference_1": "Hi,\n\nCould you please check the inbound booking for this shipment? The partner says 4 pieces were delivered on 5 November 2026, but nothing was booked in.\n\nLocatie: BFC2\nSeller ID: 400789\nEAN: 2222222222203\n\nThanks",
+    "reference_2": "Hi,\n\nCan you check whether this shipment was received and booked? The partner reports a delivery of 4 pieces on 5 November 2026 and we see no booking.\n\nLocatie: BFC2\nSeller ID: 400789\nEAN: 2222222222203\n\nThanks",
+    "ask_kinds": ["booking"]
+  },
+  {
+    "id": "MU-004",
+    "subcategory": "Surplus",
+    "request_type": "Surplus",
+    "site": "BFC XL",
+    "email_body": "Type verzoek: Surplus\nLocatie: BFC XL\nSeller ID: 400321\nEAN: 2222222222204\nAantal: 8 stuks\nProbleembeschrijving: Er zijn 8 stuks meer ingeboekt dan aangemeld. De paklijst PL-55821 vermeldt 40 stuks, ingeboekt zijn 48 stuks. Graag de inbound controleren.",
+    "reference_1": "Hi,\n\nCould you please check the inbound booking of packlist PL-55821? It lists 40 pieces but 48 were booked in, so there is a surplus of 8 pieces.\n\nLocatie: BFC XL\nSeller ID: 400321\nEAN: 2222222222204\n\nThanks",
+    "reference_2": "Hi,\n\nCan you verify the inbound for packlist PL-55821? 48 pieces were booked against 40 announced, 8 pieces too many.\n\nLocatie: BFC XL\nSeller ID: 400321\nEAN: 2222222222204\n\nThanks",
+    "ask_kinds": ["booking"]
+  },
+  {
+    "id": "MU-005",
+    "subcategory": "Omstickerverzoek",
+    "request_type": "Omstickerverzoek",
+    "site": "BFC1",
+    "email_body": "Type verzoek: Omstickerverzoek\nLocatie: BFC1\nSeller ID: 400654\nEAN: 2222222222205\nAantal: 25 stuks\nProbleembeschrijving: De EAN op het product is onjuist. Graag 25 stuks omstickeren naar EAN 2222222222206.",
+    "reference_1": "Hi,\n\nCould you please relabel 25 pieces of this item? The EAN on the product is wrong; the new EAN is 2222222222206.\n\nLocatie: BFC1\nSeller ID: 400654\nEAN: 2222222222205\n\nThanks",
+    "reference_2": "Hi,\n\nCan you put new stickers on 25 pieces? The current EAN label is incorrect and should become 2222222222206.\n\nLocatie: BFC1\nSeller ID: 400654\nEAN: 2222222222205\n\nThanks",
+    "ask_kinds": ["relabel"]
+  },
+  {
+    "id": "MU-006",
+    "subcategory": "Correctie verzoek",
+    "request_type": "Voorraadcontrole",
+    "site": "VW",
+    "email_body": "Type verzoek: Voorraadcontrole\nLocatie: Veerweg\nOwner: BOL\nLeverancier: 1276\nEAN: 2222222222207\nAantal: 60 stuks\nProbleembeschrijving: De voorraad klopt niet. Het systeem toont 60 stuks maar de laatste telling gaf 55 stuks. Graag de voorraad tellen en corrigeren.",
+    "reference_1": "Hi,\n\nCould you please count the stock of this item and correct it? The system shows 60 pieces but the last count gave 55.\n\nLocatie: Veerweg\nOwner: BOL\nLeverancier: 1276\nEAN: 2222222222207\n\nThanks",
+    "reference_2": "Hi,\n\nCan you do a recount for this item? There is a difference between the system (60 pieces) and the last physical count (55 pieces).\n\nLocatie: Veerweg\nOwner: BOL\nLeverancier: 1276\nEAN: 2222222222207\n\nThanks",
+    "ask_kinds": ["count"]
+  },
+  {
+    "id": "MU-007",
+    "subcategory": "Informatievoorziening",
+    "request_type": "Ander",
+    "site": "BFC2",
+    "email_body": "Type verzoek: Ander\nLocatie: BFC2\nSeller ID: 400987\nEAN: 2222222222208\nProbleembeschrijving: De partner wil weten of de retourzending van 28 oktober 2026 is ontvangen en wanneer deze verwerkt wordt. Kunnen jullie meer informatie geven?",
+    "reference_1": "Hi,\n\nCould you please let us know whether the return shipment of 28 October 2026 for this item was received, and when it will be processed? The partner is asking for more information.\n\nLocatie: BFC2\nSeller ID: 400987\nEAN: 2222222222208\n\nThanks",
+    "reference_2": "Hi,\n\nCan you tell me if the return of 28 October 2026 has arrived and give an indication of when it will be handled? The partner asked for an update.\n\nLocatie: BFC2\nSeller ID: 400987\nEAN: 2222222222208\n\nThanks",
+    "ask_kinds": ["information", "booking"]
+  },
+  {
+    "id": "MU-008",
+    "subcategory": "Hermetingsverzoek",
+    "request_type": "Hermeting",
+    "site": "BRC",
+    "email_body": "Type verzoek: Hermeting\nLocatie: BRC\nSeller ID: 400222\nEAN: 2222222222209\nProbleembeschrijving: Gewicht klopt niet: het systeem zegt 12 kg, het product weegt 1,2 kg. Hierdoor zijn de verzendkosten te hoog. Graag opnieuw wegen.",
+    "reference_1": "Hi,\n\nCould you please weigh this item again? The system has 12 kg but the product weighs 1,2 kg, which makes the shipping costs too high.\n\nLocatie: BRC\nSeller ID: 400222\nEAN: 2222222222209\n\nThanks",
+    "reference_2": "Hi,\n\nCan you re-measure the weight of this product? 12 kg in the system against 1,2 kg real weight; the seller pays too much shipping.\n\nLocatie: BRC\nSeller ID: 400222\nEAN: 2222222222209\n\nThanks",
+    "ask_kinds": ["measure"]
+  }
+]

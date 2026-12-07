@@ -1,0 +1,209 @@
+{
+  "set": "real",
+  "date": "2026-11-28",
+  "tickets": 200,
+  "test_size": 5094,
+  "learn_size": 33187,
+  "split_date": "2026-07-01",
+  "seed": 42,
+  "codes": 34,
+  "truth_not_in_list": 0,
+  "code_written_in_conversation_pct": 4.0,
+  "margin95_pct": 6.9,
+  "models": {
+    "ministral-3-14b": "hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M",
+    "qwen3-4b": "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"
+  },
+  "contestants": {
+    "counting": {
+      "n": 200,
+      "first_right_pct": 52.5,
+      "in_top3_pct": 78.0,
+      "no_answer": 0,
+      "seconds_median": 0.0,
+      "seconds_p95": 0.0
+    },
+    "ministral-3-14b": {
+      "n": 200,
+      "first_right_pct": 44.0,
+      "in_top3_pct": 53.5,
+      "no_answer": 0,
+      "seconds_median": 10.29,
+      "seconds_p95": 18.81
+    },
+    "qwen3-4b": {
+      "n": 200,
+      "first_right_pct": 38.0,
+      "in_top3_pct": 55.0,
+      "no_answer": 0,
+      "seconds_median": 4.17,
+      "seconds_p95": 7.75
+    }
+  },
+  "per_code": {
+    "counting": {
+      "Afmetingen verificatie": {
+        "n": 38,
+        "first_right_pct": 100.0
+      },
+      "Niet gevonden": {
+        "n": 33,
+        "first_right_pct": 100.0
+      },
+      "Informatie verstrekt": {
+        "n": 21,
+        "first_right_pct": 38.1
+      },
+      "Voorraad ligt correct": {
+        "n": 19,
+        "first_right_pct": 78.9
+      },
+      "Alles gevonden": {
+        "n": 16,
+        "first_right_pct": 0.0
+      },
+      "Leverancier verkeerd gestickerd": {
+        "n": 10,
+        "first_right_pct": 30.0
+      },
+      "Geen voorraad": {
+        "n": 9,
+        "first_right_pct": 0.0
+      },
+      "Content website bol. niet juist": {
+        "n": 5,
+        "first_right_pct": 0.0
+      },
+      "Dubbele melding": {
+        "n": 5,
+        "first_right_pct": 0.0
+      },
+      "Verwerkt of op voorraad geplaatst": {
+        "n": 5,
+        "first_right_pct": 40.0
+      }
+    },
+    "ministral-3-14b": {
+      "Afmetingen verificatie": {
+        "n": 38,
+        "first_right_pct": 97.4
+      },
+      "Niet gevonden": {
+        "n": 33,
+        "first_right_pct": 45.5
+      },
+      "Informatie verstrekt": {
+        "n": 21,
+        "first_right_pct": 4.8
+      },
+      "Voorraad ligt correct": {
+        "n": 19,
+        "first_right_pct": 73.7
+      },
+      "Alles gevonden": {
+        "n": 16,
+        "first_right_pct": 0.0
+      },
+      "Leverancier verkeerd gestickerd": {
+        "n": 10,
+        "first_right_pct": 30.0
+      },
+      "Geen voorraad": {
+        "n": 9,
+        "first_right_pct": 66.7
+      },
+      "Content website bol. niet juist": {
+        "n": 5,
+        "first_right_pct": 20.0
+      },
+      "Dubbele melding": {
+        "n": 5,
+        "first_right_pct": 0.0
+      },
+      "Verwerkt of op voorraad geplaatst": {
+        "n": 5,
+        "first_right_pct": 40.0
+      }
+    },
+    "qwen3-4b": {
+      "Afmetingen verificatie": {
+        "n": 38,
+        "first_right_pct": 76.3
+      },
+      "Niet gevonden": {
+        "n": 33,
+        "first_right_pct": 39.4
+      },
+      "Informatie verstrekt": {
+        "n": 21,
+        "first_right_pct": 14.3
+      },
+      "Voorraad ligt correct": {
+        "n": 19,
+        "first_right_pct": 68.4
+      },
+      "Alles gevonden": {
+        "n": 16,
+        "first_right_pct": 0.0
+      },
+      "Leverancier verkeerd gestickerd": {
+        "n": 10,
+        "first_right_pct": 30.0
+      },
+      "Geen voorraad": {
+        "n": 9,
+        "first_right_pct": 88.9
+      },
+      "Content website bol. niet juist": {
+        "n": 5,
+        "first_right_pct": 0.0
+      },
+      "Dubbele melding": {
+        "n": 5,
+        "first_right_pct": 0.0
+      },
+      "Verwerkt of op voorraad geplaatst": {
+        "n": 5,
+        "first_right_pct": 20.0
+      }
+    }
+  },
+  "mistakes": {
+    "counting": {
+      "Alles gevonden -> Niet gevonden": 16,
+      "Informatie verstrekt -> Transport": 6,
+      "Geen voorraad -> Voorraad ligt correct": 4,
+      "Content website bol. niet juist -> Voorraad ligt correct": 4,
+      "Dubbele melding -> Voorraad ligt correct": 4,
+      "Informatie verstrekt -> Voorraad ligt correct": 4,
+      "Deel gevonden -> Niet gevonden": 4,
+      "Voorraad ligt correct -> Leverancier verkeerd gestickerd": 4,
+      "Geen actie nodig -> Informatie verstrekt": 3,
+      "Leverancier verkeerd gestickerd -> Voorraad ligt correct": 3
+    },
+    "ministral-3-14b": {
+      "Informatie verstrekt -> Geen actie nodig": 7,
+      "Alles gevonden -> Verwerkt of op voorraad geplaatst": 7,
+      "Geweigerd ticket -> Geen actie nodig": 4,
+      "Niet gevonden -> Geen voorraad": 4,
+      "Leverancier verkeerd gestickerd -> Verwerkt of op voorraad geplaatst": 4,
+      "Niet gevonden -> Voorraad ligt correct": 4,
+      "Niet gevonden -> Niet ontvangen": 3,
+      "Alles gevonden -> Voorraad ligt correct": 3,
+      "Dubbele melding -> Geen actie nodig": 3,
+      "Informatie verstrekt -> Verwerkt of op voorraad geplaatst": 3
+    },
+    "qwen3-4b": {
+      "Niet gevonden -> Geen voorraad": 13,
+      "Niet gevonden -> Voorraad ligt correct": 5,
+      "Alles gevonden -> Niet gevonden": 5,
+      "Alles gevonden -> Deel gevonden": 5,
+      "Informatie verstrekt -> Niet gevonden": 5,
+      "Geweigerd ticket -> Geen actie nodig": 4,
+      "Afmetingen verificatie -> Deel gevonden": 4,
+      "Informatie verstrekt -> Geen actie nodig": 4,
+      "Content website bol. niet juist -> Deel gevonden": 3,
+      "Leverancier verkeerd gestickerd -> Verwerkt of op voorraad geplaatst": 3
+    }
+  }
+}

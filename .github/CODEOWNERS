@@ -1,0 +1,11 @@
+# Code Owners: who can approve changes to what.
+#
+# Nobody can approve their own pull request, so every change needs one
+# other teammate. A handle that does not exist is silently ignored,
+# so keep these names up to date.
+
+# Everything in the repository.
+*           @MohammadaliJaberi244437 @MarinChiosa246602 @PatrickBom233029
+
+# Pipelines and repository rules: changed rarely, reviewed carefully.
+/.github/   @MohammadaliJaberi244437 @MarinChiosa246602 @PatrickBom233029

@@ -1,0 +1,104 @@
+name: Naming Conventions
+
+# Validates that the branch name and the Pull Request title follow the
+# conventions documented in the README. Both run on every Pull Request.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Deny by default. Neither job reads the repository contents.
+permissions: {}
+
+jobs:
+  branch-name:
+    name: Branch Name
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate branch name
+        env:
+          # Passed through the environment rather than interpolated into the
+          # script, so a branch name cannot inject shell commands.
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          # Dependabot names its own branches (dependabot/uv/ruff-0.16.4) and
+          # cannot be configured to follow this convention.
+          if [[ "$BRANCH_NAME" == dependabot/* ]]; then
+            echo "Dependabot branch '$BRANCH_NAME'; the naming convention does not apply."
+            exit 0
+          fi
+
+          # dev promoted into main is a Pull Request in its own right, but
+          # "dev" and "main" are integration branches, not working branches,
+          # so the <type>/<issue>-<description> convention does not apply.
+          if [[ "$BRANCH_NAME" == "dev" || "$BRANCH_NAME" == "main" ]]; then
+            echo "Integration branch '$BRANCH_NAME'; the naming convention does not apply."
+            exit 0
+          fi
+
+          PATTERN='^(feature|fix|docs|refactor|test|patch|hotfix|chore)/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$'
+
+          if [[ "$BRANCH_NAME" =~ $PATTERN ]]; then
+            echo "Branch name '$BRANCH_NAME' is valid."
+            exit 0
+          fi
+
+          echo "::error::Branch name '$BRANCH_NAME' does not follow the convention."
+          cat <<'EOF'
+
+          Expected: <type>/<issue-number>-<short-kebab-case-description>
+
+            Type must be one of:
+              feature, fix, docs, refactor, test, patch, hotfix,chore
+
+            Examples:
+              feature/42-gaze-heatmap-export
+              fix/58-nan-handling-in-loader
+              docs/13-business-requirements-document
+
+          Rename your branch and push it again:
+
+            git branch -m feature/42-your-description
+            git push origin -u feature/42-your-description
+            git push origin --delete <old-branch-name>
+
+          EOF
+          exit 1
+
+  pr-title:
+    name: PR Title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Pull Request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|patch|chore|revert)(\([a-z0-9 _-]+\))?!?: .{1,72}$'
+
+          if [[ "$PR_TITLE" =~ $PATTERN ]]; then
+            echo "Pull Request title is valid."
+            exit 0
+          fi
+
+          echo "::error::Pull Request title does not follow Conventional Commits."
+          cat <<'EOF'
+
+          Expected: <type>(<optional scope>): <description>
+
+            Type must be one of:
+              feat, fix, docs, style, refactor, perf, test, build, ci, patch,
+              chore, revert
+
+            Examples:
+              feat(pipeline): add QR-code reader to inbound stage
+              fix(loader): handle missing CoC numbers without crashing
+              docs(readme): document the environment setup
+
+          Edit the Pull Request title; this check re-runs automatically.
+
+          EOF
+          exit 1

@@ -1,0 +1,82 @@
+# Environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Documentation build output
+site/
+
+# Data and models do not belong in git history. Use DVC, a bucket, or the
+# client's own storage, and commit the pointer rather than the payload.
+data/
+!research/benchmark_messages/data/
+# ceva-made-up-data writes its made-up export here (code folder/made_up_data)
+made_up_data/
+models/
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.pkl
+*.pickle
+*.h5
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.gguf
+!data/.gitkeep
+!**/example*.csv
+
+# Notebooks: Strip outputs before committing.
+.ipynb_checkpoints/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets. Belt and braces alongside secret scanning.
+*.pem
+*.key
+credentials.json
+
+# Client data and office exports stay out of git.
+# Deliverables inside docs/ are the exception.
+*.xlsx
+*.xlsm
+*.xls
+!docs/**/*.xlsx
+
+# Trained models and local databases are learned from or hold ticket data: never in git.
+*.joblib
+*.sqlite
+*.sqlite3
+*.db
+*.npz
+# Message benchmark per-ticket files hold ticket text (drafts, judge reasons, Call Numbers): never in git.
+13 Message benchmark/
+*.jsonl
+# research/data_quality.py writes its report and charts here (counts only): check before you share.
+data_quality/
+# The exam scripts in research/ save their counts next to themselves (results_raw.json and so on).
+# Made-up or real, such a file is never committed by accident; the 9 Nov benchmark results stay tracked.
+/research/results_*.json

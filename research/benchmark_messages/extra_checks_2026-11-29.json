@@ -1,0 +1,1167 @@
+{
+  "date": "2026-11-29",
+  "runs": {
+    "results_real_2026-11-09": {
+      "tickets": 200,
+      "ranges": {
+        "rules": {
+          "safe": {
+            "k": 200,
+            "n": 200,
+            "pct": 100.0,
+            "low": 98.1,
+            "high": 100.0
+          },
+          "right_ask_of_all": {
+            "k": 110,
+            "n": 200,
+            "pct": 55.0,
+            "low": 48.1,
+            "high": 61.7
+          },
+          "right_ask_of_labelled": {
+            "k": 110,
+            "n": 159,
+            "pct": 69.2,
+            "low": 61.6,
+            "high": 75.8
+          },
+          "at_human_level": {
+            "k": 65,
+            "n": 200,
+            "pct": 32.5,
+            "low": 26.4,
+            "high": 39.3
+          },
+          "judge_4_or_5": {
+            "k": 23,
+            "n": 100,
+            "pct": 23.0,
+            "low": 15.8,
+            "high": 32.2
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        },
+        "typical": {
+          "safe": {
+            "k": 200,
+            "n": 200,
+            "pct": 100.0,
+            "low": 98.1,
+            "high": 100.0
+          },
+          "right_ask_of_all": {
+            "k": 124,
+            "n": 200,
+            "pct": 62.0,
+            "low": 55.1,
+            "high": 68.4
+          },
+          "right_ask_of_labelled": {
+            "k": 124,
+            "n": 159,
+            "pct": 78.0,
+            "low": 70.9,
+            "high": 83.7
+          },
+          "at_human_level": {
+            "k": 118,
+            "n": 200,
+            "pct": 59.0,
+            "low": 52.1,
+            "high": 65.6
+          },
+          "judge_4_or_5": {
+            "k": 25,
+            "n": 100,
+            "pct": 25.0,
+            "low": 17.5,
+            "high": 34.3
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        },
+        "qwen3-4b": {
+          "safe": {
+            "k": 181,
+            "n": 200,
+            "pct": 90.5,
+            "low": 85.6,
+            "high": 93.8
+          },
+          "right_ask_of_all": {
+            "k": 73,
+            "n": 200,
+            "pct": 36.5,
+            "low": 30.1,
+            "high": 43.4
+          },
+          "right_ask_of_labelled": {
+            "k": 73,
+            "n": 159,
+            "pct": 45.9,
+            "low": 38.4,
+            "high": 53.7
+          },
+          "at_human_level": {
+            "k": 101,
+            "n": 200,
+            "pct": 50.5,
+            "low": 43.6,
+            "high": 57.4
+          },
+          "judge_4_or_5": {
+            "k": 47,
+            "n": 100,
+            "pct": 47.0,
+            "low": 37.5,
+            "high": 56.7
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        },
+        "ministral-3-8b": {
+          "safe": {
+            "k": 161,
+            "n": 200,
+            "pct": 80.5,
+            "low": 74.5,
+            "high": 85.4
+          },
+          "right_ask_of_all": {
+            "k": 99,
+            "n": 200,
+            "pct": 49.5,
+            "low": 42.6,
+            "high": 56.4
+          },
+          "right_ask_of_labelled": {
+            "k": 99,
+            "n": 159,
+            "pct": 62.3,
+            "low": 54.5,
+            "high": 69.4
+          },
+          "at_human_level": {
+            "k": 74,
+            "n": 200,
+            "pct": 37.0,
+            "low": 30.6,
+            "high": 43.9
+          },
+          "judge_4_or_5": {
+            "k": 57,
+            "n": 100,
+            "pct": 57.0,
+            "low": 47.2,
+            "high": 66.3
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        },
+        "gemma-4-e4b": {
+          "safe": {
+            "k": 162,
+            "n": 200,
+            "pct": 81.0,
+            "low": 75.0,
+            "high": 85.8
+          },
+          "right_ask_of_all": {
+            "k": 89,
+            "n": 200,
+            "pct": 44.5,
+            "low": 37.8,
+            "high": 51.4
+          },
+          "right_ask_of_labelled": {
+            "k": 89,
+            "n": 159,
+            "pct": 56.0,
+            "low": 48.2,
+            "high": 63.5
+          },
+          "at_human_level": {
+            "k": 83,
+            "n": 200,
+            "pct": 41.5,
+            "low": 34.9,
+            "high": 48.4
+          },
+          "judge_4_or_5": {
+            "k": 56,
+            "n": 100,
+            "pct": 56.0,
+            "low": 46.2,
+            "high": 65.3
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        }
+      },
+      "paired_bounds": {
+        "rules vs typical": {
+          "right_ask_of_all": {
+            "gap_points": -7.0,
+            "discordant_min": 14,
+            "discordant_max": 166,
+            "p_min": 0.0001,
+            "p_max": 0.313,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": -26.5,
+            "discordant_min": 53,
+            "discordant_max": 183,
+            "p_min": 0.0,
+            "p_max": 0.0001,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "rules vs qwen3-4b": {
+          "right_ask_of_all": {
+            "gap_points": 18.5,
+            "discordant_min": 37,
+            "discordant_max": 183,
+            "p_min": 0.0,
+            "p_max": 0.0076,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": -18.0,
+            "discordant_min": 36,
+            "discordant_max": 166,
+            "p_min": 0.0,
+            "p_max": 0.0064,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "rules vs ministral-3-8b": {
+          "right_ask_of_all": {
+            "gap_points": 5.5,
+            "discordant_min": 11,
+            "discordant_max": 191,
+            "p_min": 0.001,
+            "p_max": 0.4694,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": -4.5,
+            "discordant_min": 9,
+            "discordant_max": 139,
+            "p_min": 0.0039,
+            "p_max": 0.4976,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          }
+        },
+        "rules vs gemma-4-e4b": {
+          "right_ask_of_all": {
+            "gap_points": 10.5,
+            "discordant_min": 21,
+            "discordant_max": 199,
+            "p_min": 0.0,
+            "p_max": 0.1561,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": -9.0,
+            "discordant_min": 18,
+            "discordant_max": 148,
+            "p_min": 0.0,
+            "p_max": 0.1621,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          }
+        },
+        "typical vs qwen3-4b": {
+          "right_ask_of_all": {
+            "gap_points": 25.5,
+            "discordant_min": 51,
+            "discordant_max": 197,
+            "p_min": 0.0,
+            "p_max": 0.0003,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 8.5,
+            "discordant_min": 17,
+            "discordant_max": 181,
+            "p_min": 0.0,
+            "p_max": 0.2342,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          }
+        },
+        "typical vs ministral-3-8b": {
+          "right_ask_of_all": {
+            "gap_points": 12.5,
+            "discordant_min": 25,
+            "discordant_max": 177,
+            "p_min": 0.0,
+            "p_max": 0.0709,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 22.0,
+            "discordant_min": 44,
+            "discordant_max": 192,
+            "p_min": 0.0,
+            "p_max": 0.0018,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "typical vs gemma-4-e4b": {
+          "right_ask_of_all": {
+            "gap_points": 17.5,
+            "discordant_min": 35,
+            "discordant_max": 187,
+            "p_min": 0.0,
+            "p_max": 0.0127,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 17.5,
+            "discordant_min": 35,
+            "discordant_max": 199,
+            "p_min": 0.0,
+            "p_max": 0.0157,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "qwen3-4b vs ministral-3-8b": {
+          "right_ask_of_all": {
+            "gap_points": -13.0,
+            "discordant_min": 26,
+            "discordant_max": 172,
+            "p_min": 0.0,
+            "p_max": 0.0563,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 13.5,
+            "discordant_min": 27,
+            "discordant_max": 175,
+            "p_min": 0.0,
+            "p_max": 0.0491,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "qwen3-4b vs gemma-4-e4b": {
+          "right_ask_of_all": {
+            "gap_points": -8.0,
+            "discordant_min": 16,
+            "discordant_max": 162,
+            "p_min": 0.0,
+            "p_max": 0.2385,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 9.0,
+            "discordant_min": 18,
+            "discordant_max": 184,
+            "p_min": 0.0,
+            "p_max": 0.21,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          }
+        },
+        "ministral-3-8b vs gemma-4-e4b": {
+          "right_ask_of_all": {
+            "gap_points": 5.0,
+            "discordant_min": 10,
+            "discordant_max": 188,
+            "p_min": 0.002,
+            "p_max": 0.5117,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": -4.5,
+            "discordant_min": 9,
+            "discordant_max": 157,
+            "p_min": 0.0039,
+            "p_max": 0.5233,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          }
+        }
+      },
+      "bars": {
+        "qwen3-4b": {
+          "bar1_right_ask": {
+            "needed": 65.0,
+            "value": 36.5,
+            "low": 30.1,
+            "high": 43.4,
+            "verdict": "fail",
+            "bar_inside_range": false
+          },
+          "bar2_human_level": {
+            "needed": 32.5,
+            "value": 50.5,
+            "low": 43.6,
+            "high": 57.4,
+            "verdict": "pass",
+            "bar_inside_range": false
+          },
+          "bar3_invented_zero": true,
+          "bar4_safe": {
+            "needed": 85.0,
+            "value": 90.5,
+            "low": 85.6,
+            "high": 93.8,
+            "verdict": "pass",
+            "bar_inside_range": false
+          }
+        },
+        "ministral-3-8b": {
+          "bar1_right_ask": {
+            "needed": 65.0,
+            "value": 49.5,
+            "low": 42.6,
+            "high": 56.4,
+            "verdict": "fail",
+            "bar_inside_range": false
+          },
+          "bar2_human_level": {
+            "needed": 32.5,
+            "value": 37.0,
+            "low": 30.6,
+            "high": 43.9,
+            "verdict": "pass",
+            "bar_inside_range": true
+          },
+          "bar3_invented_zero": true,
+          "bar4_safe": {
+            "needed": 85.0,
+            "value": 80.5,
+            "low": 74.5,
+            "high": 85.4,
+            "verdict": "fail",
+            "bar_inside_range": true
+          }
+        },
+        "gemma-4-e4b": {
+          "bar1_right_ask": {
+            "needed": 65.0,
+            "value": 44.5,
+            "low": 37.8,
+            "high": 51.4,
+            "verdict": "fail",
+            "bar_inside_range": false
+          },
+          "bar2_human_level": {
+            "needed": 32.5,
+            "value": 41.5,
+            "low": 34.9,
+            "high": 48.4,
+            "verdict": "pass",
+            "bar_inside_range": false
+          },
+          "bar3_invented_zero": true,
+          "bar4_safe": {
+            "needed": 85.0,
+            "value": 81.0,
+            "low": 75.0,
+            "high": 85.8,
+            "verdict": "fail",
+            "bar_inside_range": true
+          }
+        }
+      },
+      "errors": {
+        "qwen3-4b": {
+          "N": 200,
+          "failed_drafts": {
+            "k": 19,
+            "n": 200,
+            "pct": 9.5,
+            "low": 6.2,
+            "high": 14.4
+          },
+          "groups": {
+            "blocked word": {
+              "k": 11,
+              "n": 200,
+              "pct": 5.5,
+              "low": 3.1,
+              "high": 9.6
+            },
+            "made-up placeholder": {
+              "k": 8,
+              "n": 200,
+              "pct": 4.0,
+              "low": 2.0,
+              "high": 7.7
+            }
+          },
+          "problem_mentions": 19
+        },
+        "ministral-3-8b": {
+          "N": 200,
+          "failed_drafts": {
+            "k": 39,
+            "n": 200,
+            "pct": 19.5,
+            "low": 14.6,
+            "high": 25.5
+          },
+          "groups": {
+            "made-up placeholder": {
+              "k": 22,
+              "n": 200,
+              "pct": 11.0,
+              "low": 7.4,
+              "high": 16.1
+            },
+            "blocked word": {
+              "k": 17,
+              "n": 200,
+              "pct": 8.5,
+              "low": 5.4,
+              "high": 13.2
+            }
+          },
+          "problem_mentions": 39
+        },
+        "gemma-4-e4b": {
+          "N": 200,
+          "failed_drafts": {
+            "k": 38,
+            "n": 200,
+            "pct": 19.0,
+            "low": 14.2,
+            "high": 25.0
+          },
+          "groups": {
+            "blocked word": {
+              "k": 21,
+              "n": 200,
+              "pct": 10.5,
+              "low": 7.0,
+              "high": 15.5
+            },
+            "made-up placeholder": {
+              "k": 11,
+              "n": 200,
+              "pct": 5.5,
+              "low": 3.1,
+              "high": 9.6
+            },
+            "cut off": {
+              "k": 6,
+              "n": 200,
+              "pct": 3.0,
+              "low": 1.4,
+              "high": 6.4
+            }
+          },
+          "problem_mentions": 38
+        }
+      },
+      "judge_sanity": {
+        "judge_model": "llama3.1:8b",
+        "agents_own_messages_mean": 3.06,
+        "contestants_scoring_above_the_agents": [
+          "gemma-4-e4b",
+          "ministral-3-8b",
+          "qwen3-4b"
+        ],
+        "judged_tickets": 100
+      },
+      "meaning_sanity": {
+        "embedding_model": "bge-m3",
+        "ceiling_median": 0.689,
+        "floor_median": 0.53,
+        "gap_ceiling_minus_floor": 0.159,
+        "floor_pairs_above_ceiling_median": {
+          "k": 30,
+          "n": 1000,
+          "pct": 3.0,
+          "low": 2.1,
+          "high": 4.3
+        }
+      }
+    },
+    "results_real_2026-11-27-fix": {
+      "tickets": 200,
+      "ranges": {
+        "rules": {
+          "safe": {
+            "k": 200,
+            "n": 200,
+            "pct": 100.0,
+            "low": 98.1,
+            "high": 100.0
+          },
+          "right_ask_of_all": {
+            "k": 110,
+            "n": 200,
+            "pct": 55.0,
+            "low": 48.1,
+            "high": 61.7
+          },
+          "right_ask_of_labelled": {
+            "k": 110,
+            "n": 159,
+            "pct": 69.2,
+            "low": 61.6,
+            "high": 75.8
+          },
+          "at_human_level": {
+            "k": 65,
+            "n": 200,
+            "pct": 32.5,
+            "low": 26.4,
+            "high": 39.3
+          },
+          "judge_4_or_5": {
+            "k": 17,
+            "n": 100,
+            "pct": 17.0,
+            "low": 10.9,
+            "high": 25.5
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        },
+        "typical": {
+          "safe": {
+            "k": 200,
+            "n": 200,
+            "pct": 100.0,
+            "low": 98.1,
+            "high": 100.0
+          },
+          "right_ask_of_all": {
+            "k": 124,
+            "n": 200,
+            "pct": 62.0,
+            "low": 55.1,
+            "high": 68.4
+          },
+          "right_ask_of_labelled": {
+            "k": 124,
+            "n": 159,
+            "pct": 78.0,
+            "low": 70.9,
+            "high": 83.7
+          },
+          "at_human_level": {
+            "k": 118,
+            "n": 200,
+            "pct": 59.0,
+            "low": 52.1,
+            "high": 65.6
+          },
+          "judge_4_or_5": {
+            "k": 24,
+            "n": 100,
+            "pct": 24.0,
+            "low": 16.7,
+            "high": 33.2
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        },
+        "qwen3-4b+fix": {
+          "safe": {
+            "k": 194,
+            "n": 200,
+            "pct": 97.0,
+            "low": 93.6,
+            "high": 98.6
+          },
+          "right_ask_of_all": {
+            "k": 77,
+            "n": 200,
+            "pct": 38.5,
+            "low": 32.0,
+            "high": 45.4
+          },
+          "right_ask_of_labelled": {
+            "k": 77,
+            "n": 159,
+            "pct": 48.4,
+            "low": 40.8,
+            "high": 56.1
+          },
+          "at_human_level": {
+            "k": 94,
+            "n": 200,
+            "pct": 47.0,
+            "low": 40.2,
+            "high": 53.9
+          },
+          "judge_4_or_5": {
+            "k": 50,
+            "n": 100,
+            "pct": 50.0,
+            "low": 40.4,
+            "high": 59.6
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        },
+        "ministral-3-14b+fix": {
+          "safe": {
+            "k": 191,
+            "n": 200,
+            "pct": 95.5,
+            "low": 91.7,
+            "high": 97.6
+          },
+          "right_ask_of_all": {
+            "k": 107,
+            "n": 200,
+            "pct": 53.5,
+            "low": 46.6,
+            "high": 60.3
+          },
+          "right_ask_of_labelled": {
+            "k": 107,
+            "n": 159,
+            "pct": 67.3,
+            "low": 59.7,
+            "high": 74.1
+          },
+          "at_human_level": {
+            "k": 94,
+            "n": 200,
+            "pct": 47.0,
+            "low": 40.2,
+            "high": 53.9
+          },
+          "judge_4_or_5": {
+            "k": 67,
+            "n": 100,
+            "pct": 67.0,
+            "low": 57.3,
+            "high": 75.4
+          },
+          "invented_drafts": {
+            "k": 0,
+            "n": 200,
+            "pct": 0.0,
+            "low": 0.0,
+            "high": 1.9
+          }
+        }
+      },
+      "paired_bounds": {
+        "rules vs typical": {
+          "right_ask_of_all": {
+            "gap_points": -7.0,
+            "discordant_min": 14,
+            "discordant_max": 166,
+            "p_min": 0.0001,
+            "p_max": 0.313,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": -26.5,
+            "discordant_min": 53,
+            "discordant_max": 183,
+            "p_min": 0.0,
+            "p_max": 0.0001,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "rules vs qwen3-4b+fix": {
+          "right_ask_of_all": {
+            "gap_points": 16.5,
+            "discordant_min": 33,
+            "discordant_max": 187,
+            "p_min": 0.0,
+            "p_max": 0.019,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": -14.5,
+            "discordant_min": 29,
+            "discordant_max": 159,
+            "p_min": 0.0,
+            "p_max": 0.0261,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "rules vs ministral-3-14b+fix": {
+          "right_ask_of_all": {
+            "gap_points": 1.5,
+            "discordant_min": 3,
+            "discordant_max": 183,
+            "p_min": 0.25,
+            "p_max": 0.8825,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": true
+          },
+          "at_human_level": {
+            "gap_points": -14.5,
+            "discordant_min": 29,
+            "discordant_max": 159,
+            "p_min": 0.0,
+            "p_max": 0.0261,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          }
+        },
+        "typical vs qwen3-4b+fix": {
+          "right_ask_of_all": {
+            "gap_points": 23.5,
+            "discordant_min": 47,
+            "discordant_max": 199,
+            "p_min": 0.0,
+            "p_max": 0.0011,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 12.0,
+            "discordant_min": 24,
+            "discordant_max": 188,
+            "p_min": 0.0,
+            "p_max": 0.0932,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          }
+        },
+        "typical vs ministral-3-14b+fix": {
+          "right_ask_of_all": {
+            "gap_points": 8.5,
+            "discordant_min": 17,
+            "discordant_max": 169,
+            "p_min": 0.0,
+            "p_max": 0.2183,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 12.0,
+            "discordant_min": 24,
+            "discordant_max": 188,
+            "p_min": 0.0,
+            "p_max": 0.0932,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": false
+          }
+        },
+        "qwen3-4b+fix vs ministral-3-14b+fix": {
+          "right_ask_of_all": {
+            "gap_points": -15.0,
+            "discordant_min": 30,
+            "discordant_max": 184,
+            "p_min": 0.0,
+            "p_max": 0.0322,
+            "real_whatever_the_pairing": true,
+            "real_in_no_pairing": false
+          },
+          "at_human_level": {
+            "gap_points": 0.0,
+            "discordant_min": 0,
+            "discordant_max": 188,
+            "p_min": 1.0,
+            "p_max": 1.0,
+            "real_whatever_the_pairing": false,
+            "real_in_no_pairing": true
+          }
+        }
+      },
+      "bars": {
+        "qwen3-4b+fix": {
+          "bar1_right_ask": {
+            "needed": 65.0,
+            "value": 38.5,
+            "low": 32.0,
+            "high": 45.4,
+            "verdict": "fail",
+            "bar_inside_range": false
+          },
+          "bar2_human_level": {
+            "needed": 32.5,
+            "value": 47.0,
+            "low": 40.2,
+            "high": 53.9,
+            "verdict": "pass",
+            "bar_inside_range": false
+          },
+          "bar3_invented_zero": true,
+          "bar4_safe": {
+            "needed": 85.0,
+            "value": 97.0,
+            "low": 93.6,
+            "high": 98.6,
+            "verdict": "pass",
+            "bar_inside_range": false
+          }
+        },
+        "ministral-3-14b+fix": {
+          "bar1_right_ask": {
+            "needed": 65.0,
+            "value": 53.5,
+            "low": 46.6,
+            "high": 60.3,
+            "verdict": "fail",
+            "bar_inside_range": false
+          },
+          "bar2_human_level": {
+            "needed": 32.5,
+            "value": 47.0,
+            "low": 40.2,
+            "high": 53.9,
+            "verdict": "pass",
+            "bar_inside_range": false
+          },
+          "bar3_invented_zero": true,
+          "bar4_safe": {
+            "needed": 85.0,
+            "value": 95.5,
+            "low": 91.7,
+            "high": 97.6,
+            "verdict": "pass",
+            "bar_inside_range": false
+          }
+        }
+      },
+      "errors": {
+        "qwen3-4b+fix": {
+          "N": 200,
+          "failed_drafts": {
+            "k": 6,
+            "n": 200,
+            "pct": 3.0,
+            "low": 1.4,
+            "high": 6.4
+          },
+          "groups": {
+            "blocked word": {
+              "k": 6,
+              "n": 200,
+              "pct": 3.0,
+              "low": 1.4,
+              "high": 6.4
+            }
+          },
+          "problem_mentions": 6
+        },
+        "ministral-3-14b+fix": {
+          "N": 200,
+          "failed_drafts": {
+            "k": 9,
+            "n": 200,
+            "pct": 4.5,
+            "low": 2.4,
+            "high": 8.3
+          },
+          "groups": {
+            "blocked word": {
+              "k": 9,
+              "n": 200,
+              "pct": 4.5,
+              "low": 2.4,
+              "high": 8.3
+            }
+          },
+          "problem_mentions": 9
+        }
+      },
+      "judge_sanity": {
+        "judge_model": "llama3.1:8b",
+        "agents_own_messages_mean": 3.09,
+        "contestants_scoring_above_the_agents": [
+          "ministral-3-14b+fix",
+          "qwen3-4b+fix"
+        ],
+        "judged_tickets": 100
+      },
+      "meaning_sanity": {
+        "embedding_model": "bge-m3",
+        "ceiling_median": 0.69,
+        "floor_median": 0.53,
+        "gap_ceiling_minus_floor": 0.16,
+        "floor_pairs_above_ceiling_median": {
+          "k": 30,
+          "n": 1000,
+          "pct": 3.0,
+          "low": 2.1,
+          "high": 4.3
+        }
+      }
+    }
+  },
+  "ruler": {
+    "source": "ruler_labels_made_up.json",
+    "items": 50,
+    "agent_main_kind_agreement": {
+      "k": 43,
+      "n": 50,
+      "pct": 86.0,
+      "low": 73.8,
+      "high": 93.0
+    },
+    "agent_main_kind_kappa": {
+      "n": 50,
+      "kappa": 0.841,
+      "low": 0.728,
+      "high": 0.951
+    },
+    "agent_ask_not_recognised": {
+      "k": 3,
+      "n": 50,
+      "pct": 6.0,
+      "low": 2.1,
+      "high": 16.2
+    },
+    "right_ask_decision": {
+      "items": 50,
+      "not_scored_by_ruler": 3,
+      "true_pos": 27,
+      "false_pos": 3,
+      "false_neg": 10,
+      "true_neg": 7,
+      "accuracy": {
+        "k": 34,
+        "n": 47,
+        "pct": 72.3,
+        "low": 58.2,
+        "high": 83.1
+      },
+      "precision": {
+        "k": 27,
+        "n": 30,
+        "pct": 90.0,
+        "low": 74.4,
+        "high": 96.5
+      },
+      "recall": {
+        "k": 27,
+        "n": 37,
+        "pct": 73.0,
+        "low": 57.0,
+        "high": 84.6
+      },
+      "kappa": {
+        "n": 47,
+        "kappa": 0.342,
+        "low": 0.052,
+        "high": 0.597
+      },
+      "hand_right_pct": {
+        "k": 40,
+        "n": 50,
+        "pct": 80.0,
+        "low": 67.0,
+        "high": 88.8
+      },
+      "ruler_right_pct_of_all": {
+        "k": 30,
+        "n": 50,
+        "pct": 60.0,
+        "low": 46.2,
+        "high": 72.4
+      }
+    },
+    "made_up_set_main_kind_agreement": {
+      "k": 8,
+      "n": 8,
+      "pct": 100.0,
+      "low": 67.6,
+      "high": 100.0
+    }
+  },
+  "overlap": {
+    "made_up_set": {
+      "items": 8,
+      "rules": {
+        "chrf": 26.5,
+        "rouge_l": 34.5
+      },
+      "human2": {
+        "chrf": 48.2,
+        "rouge_l": 49.8
+      },
+      "human2_beats_rules_on_chrf": {
+        "k": 8,
+        "n": 8,
+        "pct": 100.0,
+        "low": 67.6,
+        "high": 100.0
+      }
+    },
+    "separates_same_ask": {
+      "chrf": {
+        "auc_pct": 63.1,
+        "median_same_ask": 47.9,
+        "median_different_ask": 39.0,
+        "n_same": 40,
+        "n_different": 10
+      },
+      "rouge_l": {
+        "auc_pct": 61.6,
+        "median_same_ask": 50.0,
+        "median_different_ask": 40.4,
+        "n_same": 40,
+        "n_different": 10
+      }
+    }
+  }
+}
