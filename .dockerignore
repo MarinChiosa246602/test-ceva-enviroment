@@ -1,0 +1,43 @@
+# The build context is a WHITELIST: everything is excluded, then only what the image needs is let
+# back in. The repository folder holds client data (data/, exports, trained models, a filled
+# supplier list), and none of it may end up in an image layer.
+*
+
+# what the Dockerfile copies
+!pyproject.toml
+!uv.lock
+!README.md
+!.python-version
+!src
+
+# --- inside src, leave out ---
+# a stray folder from the project template, and compiled/cache files
+src/project_name
+src/project_name.egg-info
+**/__pycache__
+**/*.pyc
+# CEVA's supplier list is client data once filled: use CEVA_SUPPLIER_FILE on the /data volume
+# instead (the helper copes with a missing file: it then says the list could not be read)
+src/ceva_helper/lists/suppliers.py
+
+# --- belt and braces: the data patterns of .gitignore, wherever they are ---
+**/*.csv
+**/*.tsv
+**/*.xlsx
+**/*.xlsm
+**/*.xls
+**/*.parquet
+**/*.feather
+**/*.pkl
+**/*.pickle
+**/*.joblib
+**/*.npz
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.jsonl
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/credentials.json
