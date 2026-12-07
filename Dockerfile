@@ -12,38 +12,23 @@ FROM python:3.12-slim-bookworm
 # uv installs the exact versions of uv.lock (the same tool and lock file as the team uses).
 COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /usr/local/bin/uv
 
-ENV UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy \
+# No UV_COMPILE_BYTECODE: it starts one compile worker per CPU core, and on the server that ran
+# into the limit of open files ("No file descriptors available", os error 24). The container
+# is read-only at run time anyway, so compiled files could not be saved there.
+ENV UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
-    UV_HTTP_TIMEOUT=120 \
-    UV_HTTP_RETRIES=10 \
     PYTHONUNBUFFERED=1
-
-# A build on a server can hit a short DNS or network failure ("dns error ... Try again") while
-# it downloads the packages. Each uv sync below is tried up to 5 times, 15 seconds apart, and the
-# build still stops if all 5 fail. A proxy needs no setting here: Docker passes the HTTP_PROXY,
-# HTTPS_PROXY and NO_PROXY build arguments on to the build steps by itself.
 
 WORKDIR /app
 
 # 1. the packages first (cached while pyproject.toml and uv.lock do not change)
 COPY pyproject.toml uv.lock README.md ./
-RUN n=0; \
-    until uv sync --frozen --no-dev --no-install-project; do \
-      n=$((n+1)); \
-      if [ "$n" -ge 5 ]; then exit 1; fi; \
-      echo "uv sync failed, trying again ($((n+1)) of 5) in 15 s"; sleep 15; \
-    done
+RUN uv sync --frozen --no-dev --no-install-project
 
 # 2. then the helper itself
 COPY src ./src
 COPY research ./research
-RUN n=0; \
-    until uv sync --frozen --no-dev; do \
-      n=$((n+1)); \
-      if [ "$n" -ge 5 ]; then exit 1; fi; \
-      echo "uv sync failed, trying again ($((n+1)) of 5) in 15 s"; sleep 15; \
-    done
+RUN uv sync --frozen --no-dev
 
 # A user without rights: the app only needs to read /app and to write in /tmp.
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin ceva
