@@ -1,46 +1,25 @@
-# Deploy the dashboard with Portainer: Stacks > Add stack > Repository (or a Git source), compose
-# path docker-compose.yml. Needs a Linux Docker host (network_mode: host does not work on
-# Docker Desktop for Mac/Windows).
+# The CEVA dashboard stack for the server's platform (Portainer, Docker Swarm).
 #
-# The page listens on the server's own 127.0.0.1:8501 and nowhere else. Open it with a tunnel:
-#     ssh -L 8501:127.0.0.1:8501 <user>@<server>        then        http://localhost:8501
-# Nothing is published, no token or ticket is stored: the tickets are read through the TOPdesk
-# API into the memory of the page and are gone when the page restarts.
+# The image is NOT built here. Local-only tags such as ceva-app:local do not work on this
+# platform: every node has to pull the image from a registry. This one is already on the server:
+# ghcr.io/bredauniversityadsai/ceva-app, tagged with the commit it was built from. To use a newer
+# build, replace the tag below with that commit hash (see Images in Portainer) and redeploy.
+#
+# If the package is private, add the GHCR registry under Registries in Portainer and tick
+# "With registry authentication" (or "Pull latest image") when you press "Pull and redeploy".
+#
+# Edit this file and redeploy the stack. Do not change the running container (Duplicate/Edit) and
+# do not docker commit: Swarm manages the service and would undo it.
 services:
   ceva-app:
-    # Built on the server from the Dockerfile. Portainer needs an image name, but ceva-app:local
-    # exists only on this server. When you press "Pull and redeploy", leave "Re-pull image"
-    # OFF, or Portainer tries to download it from Docker Hub and fails. (Portainer's compose
-    # parser rejects pull_policy, so it cannot be set here.)
-    build: .
-    image: ceva-app:local
-    container_name: ceva-app
-    # The start command is set here too: on the server's platform the CMD of the Dockerfile was
-    # not used, and the container exited at once with code 0 and an empty log.
-    command: ["/app/.venv/bin/ceva-app", "--server.port", "8501"]
-    restart: unless-stopped
-
-    # The container shares the server's network, so its 127.0.0.1 is the server's 127.0.0.1.
-    # That also lets the page reach an Ollama running on the server (127.0.0.1:11434) for the
-    # draft model (Ministral 14B) and the meaning model (bge-m3).
-    network_mode: host
-
+    image: ghcr.io/bredauniversityadsai/ceva-app:b535a4b47c0425ebd00561c89966a674bde28ea7
     environment:
       CEVA_DATA_DIR: /data
       OLLAMA_URL: http://127.0.0.1:11434
-
     volumes:
-      # The trained model (field_model.joblib) of ceva-train goes in
-      # "10 Simulated TOPdesk (Plan B)" of this volume. Read-only for the page. Without it the
-      # page uses the rules alone and says so.
+      # field_model.joblib of ceva-train goes in "10 Simulated TOPdesk (Plan B)" of this volume,
+      # read-only for the page. Without it the page uses the rules alone and says so.
       - ceva-data:/data:ro
-
-    # A locked-down container: it runs as an unprivileged user and only /tmp is writable.
-    # (No security_opt and no cap_drop: Portainer refuses both for users who are not
-    # administrators.)
-    read_only: true
-    tmpfs:
-      - /tmp
 
 volumes:
   ceva-data:
