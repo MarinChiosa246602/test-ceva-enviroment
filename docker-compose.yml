@@ -28,14 +28,13 @@ services:
       # page uses the rules alone and says so.
       - ceva-data:/data:ro
 
-    # A locked-down container: no extra rights, only /tmp is writable.
+    # A locked-down container: no extra rights, only /tmp is writable. (No security_opt:
+    # Portainer refuses it for users who are not administrators.)
     read_only: true
     tmpfs:
       - /tmp
     cap_drop:
       - ALL
-    security_opt:
-      - no-new-privileges:true
 
 volumes:
   ceva-data:
