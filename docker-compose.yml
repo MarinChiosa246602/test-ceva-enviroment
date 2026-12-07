@@ -1,0 +1,41 @@
+# Deploy the dashboard with Portainer: Stacks > Add stack > Repository (or a Git source), compose
+# path docker-compose.yml. Needs a Linux Docker host (network_mode: host does not work on
+# Docker Desktop for Mac/Windows).
+#
+# The page listens on the server's own 127.0.0.1:8501 and nowhere else. Open it with a tunnel:
+#     ssh -L 8501:127.0.0.1:8501 <user>@<server>        then        http://localhost:8501
+# Nothing is published, no token or ticket is stored: the tickets are read through the TOPdesk
+# API into the memory of the page and are gone when the page restarts.
+services:
+  ceva-app:
+    build: .
+    image: ceva-app:local
+    container_name: ceva-app
+    restart: unless-stopped
+
+    # The container shares the server's network, so its 127.0.0.1 is the server's 127.0.0.1.
+    # That also lets the page reach an Ollama running on the server (127.0.0.1:11434) for the
+    # draft model (Ministral 14B) and the meaning model (bge-m3).
+    network_mode: host
+
+    environment:
+      CEVA_DATA_DIR: /data
+      OLLAMA_URL: http://127.0.0.1:11434
+
+    volumes:
+      # The trained model (field_model.joblib) of ceva-train goes in
+      # "10 Simulated TOPdesk (Plan B)" of this volume. Read-only for the page. Without it the
+      # page uses the rules alone and says so.
+      - ceva-data:/data:ro
+
+    # A locked-down container: no extra rights, only /tmp is writable.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  ceva-data:
