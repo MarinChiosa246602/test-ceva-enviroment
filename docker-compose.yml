@@ -17,9 +17,9 @@ services:
       CEVA_DATA_DIR: /data
       OLLAMA_URL: http://127.0.0.1:11434
     volumes:
-      # field_model.joblib of ceva-train goes in "10 Simulated TOPdesk (Plan B)" of this volume,
-      # read-only for the page. Without it the page uses the rules alone and says so.
-      - ceva-data:/data:ro
+      # Writable: this image (the org's measurement-trust web app) creates /data/web at start and
+      # crashed in a restart loop when the volume was read-only.
+      - ceva-data:/data
 
 volumes:
   ceva-data:
