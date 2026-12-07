@@ -6,16 +6,21 @@ The settings are read when the package is imported, so they are set here, at the
     supplier file, rules file, text mode, meaning model, draft model, test start), so the tests
     never read CEVA's real files and give the same results everywhere;
   - OLLAMA_URL points at a closed port on this laptop (127.0.0.1:9), so no test can reach a
-    running Ollama. The tests that need an answer from Ollama replace it with a made-up one.
+    running Ollama. The tests that need an answer from Ollama replace it with a made-up one;
+  - Streamlit's server.address is 127.0.0.1, as apps/launch.py always sets it. The pages refuse
+    to draw anything when it is unset or not a loopback address and no password is set
+    (apps/login.py), so the page tests need it like a real start has it.
 """
 
 import os
 
 import pytest
+from streamlit import config
 
 for name in [name for name in os.environ if name.upper().startswith("CEVA_")]:
     del os.environ[name]
 os.environ["OLLAMA_URL"] = "http://127.0.0.1:9"
+config.set_option("server.address", "127.0.0.1")
 
 
 @pytest.fixture

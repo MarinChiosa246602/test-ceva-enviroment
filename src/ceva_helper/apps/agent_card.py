@@ -16,7 +16,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-from ceva_helper.apps import sim_api
+from ceva_helper.apps import login, sim_api
 from ceva_helper.apps.sim_history import show_history
 from ceva_helper.apps.sim_live import connect_inputs, show_live_results
 from ceva_helper.core.pipeline import WINDOW_DAYS, clean_email, product_codes, run
@@ -31,6 +31,7 @@ try:
 except SystemExit as stop:
     OLLAMA_NOTE = str(stop)
 st.set_page_config(page_title="CEVA ticket helper", layout="wide")
+login.gate()  # on a server: only a password box until the right password is typed
 # The ticket columns the pages show. CEVA's export has all of them. The made-up data has no
 # Target date, Duration or External Number, and calls the short description "Brief description".
 COLUMNS = [

@@ -9,7 +9,15 @@ options built in:
     --server.headless true             Streamlit asks no questions and opens no browser itself
 
 Other Streamlit options are passed on, for example: uv run ceva-app --server.port 8502
-An option --server.address is refused (exit code 4): the page always stays on this laptop.
+An option --server.address is refused (exit code 4): the address is never set on the command line.
+
+On a server (a container on a cluster) the address 127.0.0.1 means "only this container", so
+nothing outside could reach the page. There, and only there, the address comes from the
+environment variable CEVA_SERVER_ADDRESS (for example 0.0.0.0). The default stays 127.0.0.1, so
+a laptop is safe without any setting. The page shows CEVA ticket text, so any address other than
+a loopback address needs a password: set CEVA_APP_PASSWORD (in the platform, never in the
+repository). Without it the page does not start (exit code 5). The pages ask for that password
+before they show anything (apps/login.py).
 
 The same commands without the ceva-*.exe launchers of the environment:
 
@@ -17,17 +25,29 @@ The same commands without the ceva-*.exe launchers of the environment:
     uv run python -m ceva_helper.apps.launch topdesk-page
 """
 
+import ipaddress
+import os
 import sys
 from importlib.resources import as_file, files
 
-SAFE = (
-    "--server.address",
-    "127.0.0.1",
-    "--browser.gatherUsageStats",
-    "false",
-    "--server.headless",
-    "true",
-)
+ADDRESS_ENV = "CEVA_SERVER_ADDRESS"  # where the page listens; default: this machine only
+PASSWORD_ENV = "CEVA_APP_PASSWORD"  # noqa: S105  (the NAME of the variable, not a password)
+DEFAULT_ADDRESS = "127.0.0.1"
+
+
+def safe_options(address=DEFAULT_ADDRESS):
+    """The options that are always passed to Streamlit: the address and two quiet ones."""
+    return (
+        "--server.address",
+        address,
+        "--browser.gatherUsageStats",
+        "false",
+        "--server.headless",
+        "true",
+    )
+
+
+SAFE = safe_options()
 # command name -> (page file inside ceva_helper/apps, what the page is)
 PAGES = {
     "app": ("agent_card.py", "the agent card on the simulated TOPdesk (steps 1 to 7)"),
@@ -36,7 +56,31 @@ PAGES = {
         "the TOPdesk-style read-only page (test tickets read with GET requests only)",
     ),
 }
-REFUSED = 4  # the exit code for a --server.address option
+REFUSED = (
+    4  # the exit code for a --server.address option or a CEVA_SERVER_ADDRESS that is no address
+)
+NO_PASSWORD = 5  # the exit code for a network address without a password
+
+
+def is_address(value):
+    """True for an IP address (127.0.0.1, 0.0.0.0, ::) or the name localhost."""
+    if value == "localhost":
+        return True
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
+
+
+def is_loopback(address):
+    """True when the address only answers on this machine (127.x.x.x, ::1, localhost)."""
+    if address == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(address).is_loopback
+    except ValueError:
+        return False  # not an address: never treated as safe
 
 
 def usage(command):
@@ -64,15 +108,28 @@ def start(command, argv=None):
         return 0
     if any(arg.startswith("--server.address") for arg in extra):
         print(
-            "The page always runs on 127.0.0.1 (this laptop only), so --server.address is refused.",
+            "The page runs on 127.0.0.1 unless the environment sets the address, so "
+            f"--server.address is refused. On a server set {ADDRESS_ENV} instead.",
             file=sys.stderr,
         )
         return REFUSED
+    address = (os.environ.get(ADDRESS_ENV) or "").strip() or DEFAULT_ADDRESS
+    if not is_address(address):
+        print(f"{ADDRESS_ENV} is not an IP address (for example 0.0.0.0).", file=sys.stderr)
+        return REFUSED
+    if not is_loopback(address) and not os.environ.get(PASSWORD_ENV):
+        print(
+            f"The page would listen on {address}, which other machines can reach, and it shows "
+            f"CEVA ticket text. Set a password in {PASSWORD_ENV} (in the platform, not in the "
+            f"repository), or leave {ADDRESS_ENV} out so the page stays on 127.0.0.1.",
+            file=sys.stderr,
+        )
+        return NO_PASSWORD
     from streamlit.web import cli as stcli  # imported here, so --help stays fast
 
     page = PAGES[command][0]
     with as_file(files("ceva_helper.apps") / page) as path:
-        sys.argv = ["streamlit", "run", str(path), *SAFE, *extra]
+        sys.argv = ["streamlit", "run", str(path), *safe_options(address), *extra]
         return stcli.main()
 
 

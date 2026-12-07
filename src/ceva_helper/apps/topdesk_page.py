@@ -46,6 +46,7 @@ import urllib.parse  # noqa: E402
 
 import streamlit as st  # noqa: E402
 
+from ceva_helper.apps import login  # noqa: E402
 from ceva_helper.core import pipeline  # noqa: E402
 from ceva_helper.lists.supplier_names import load_supplier_names  # noqa: E402
 from ceva_helper.topdesk import live_scores  # noqa: E402
@@ -62,6 +63,7 @@ LABEL_PATHS = {
 }
 
 st.set_page_config(page_title="Helper demo (read-only)", layout="wide")
+login.gate()  # on a server: only a password box until the right password is typed
 st.markdown(
     """
 <style>

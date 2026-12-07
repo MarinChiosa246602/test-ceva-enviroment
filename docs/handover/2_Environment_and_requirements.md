@@ -347,6 +347,8 @@ The two page commands, `ceva-app` and `ceva-topdesk-page` (`src\ceva_helper\apps
 uv run ceva-topdesk-page --server.port 8502
 ```
 
+**On a server (a container on a cluster).** There `127.0.0.1` means "only inside this container", so nothing outside could open the page. For that case, and only that case, the address comes from an environment variable: `CEVA_SERVER_ADDRESS` (for example `0.0.0.0`). Without it the address stays `127.0.0.1`, so a laptop needs no setting and is safe. The page shows CEVA ticket text, so any address that is not a loopback address needs a password in `CEVA_APP_PASSWORD`: the launcher refuses to start without it (exit code 5), and the page shows only a password box until the right password is typed (`src\ceva_helper\apps\login.py`). Set the password in the platform (for example the stack's environment variables in Portainer), never in the repository. It is one shared password, compared in constant time; wrong tries are slowed down and locked after five in a minute; it is not a user system, and it travels as plain HTTP unless the platform puts HTTPS in front of the page. An option `--server.address` on the command line is still refused. Whether a page with CEVA ticket text may run on a shared platform is for CEVA to decide, not the code.
+
 ## Our settings
 
 Our settings below are environment variables, so you never need to edit the code for them. This includes the draft model: the draft and `ceva-check-setup` both read it from `CEVA_DRAFT_MODEL`. Only one thing is set in a file instead: the templates, label spellings, mailboxes and history window (`src\ceva_helper\core\registry.yaml`). In PowerShell, `$env:CEVA_DATA_DIR = "<data folder>"` sets a variable for that window only. In the table, `<data>` means the data folder.
@@ -355,6 +357,8 @@ Our settings below are environment variables, so you never need to edit the code
 |---|---|---|---|
 | `CEVA_DATA_DIR` | the folder `data` in the `code` folder | `settings.py`, so every command | The data folder: your files (01, 02, 03) and our folders (10, 11). |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | `settings.py` | Where Ollama is. Only 127.0.0.1, localhost or ::1 are accepted. |
+| `CEVA_SERVER_ADDRESS` | `127.0.0.1` | `launch.py` (`ceva-app`, `ceva-topdesk-page`) | Where the page listens. Only for a server: `0.0.0.0`. Any address that is not a loopback address needs `CEVA_APP_PASSWORD`. |
+| `CEVA_APP_PASSWORD` | not set | `launch.py`, `login.py` | The password of the page. Not set on a laptop: no password box. Needed when `CEVA_SERVER_ADDRESS` is not a loopback address. Set it in the platform, never in the repository. |
 | `CEVA_EMBED_MODEL` | `bge-m3` | `settings.py` (meaning model, training) | The Ollama tag of the meaning model. Training accepts only `bge-m3` or `bge-m3:latest`. |
 | `CEVA_DRAFT_MODEL` | `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M` | `settings.py` (the draft, `ceva-check-setup`) | The Ollama tag of the draft model. `ceva-check-setup` prints it and says whether Ollama has it. All our draft results were measured with the default, so please change it only together with us. |
 | `CEVA_TICKETS_FILE` | `<data>\01 Tickets\2026-10-05 Logged tickets 2025-2026 (with Site).xlsx` | `settings.py` (build) | The ticket list export. |

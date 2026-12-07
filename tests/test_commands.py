@@ -231,3 +231,96 @@ def test_the_launcher_as_a_module_names_the_page(no_work, capsys):
     assert launch.main(["app", "--help"]) == 0
     assert "usage: ceva-app" in capsys.readouterr().out
     assert launch.main(["topdesk-page", "--server.address", "0.0.0.0"]) == 4  # noqa: S104
+
+
+# ---------------------------------------------------------------- the address on a server
+@pytest.fixture
+def streamlit_calls(monkeypatch):
+    """Replace Streamlit's main by a function that only records the command line it was given."""
+    from streamlit.web import cli as stcli
+
+    seen = {}
+
+    def fake_streamlit():
+        seen["argv"] = list(sys.argv)
+        return 0
+
+    monkeypatch.setattr(sys, "argv", ["ceva-app"])  # put back after the test
+    monkeypatch.setattr(stcli, "main", fake_streamlit)
+    return seen
+
+
+def test_a_server_sets_the_address_in_the_environment_and_needs_a_password(
+    streamlit_calls, monkeypatch
+):
+    monkeypatch.setenv("CEVA_SERVER_ADDRESS", "0.0.0.0")  # noqa: S104  (the server address)
+    monkeypatch.setenv("CEVA_APP_PASSWORD", "a-test-password")
+    assert launch.agent_card(["--server.port", "8501"]) == 0
+    argv = streamlit_calls["argv"]
+    assert argv[3:5] == ["--server.address", "0.0.0.0"]  # noqa: S104
+    assert argv[5:9] == ["--browser.gatherUsageStats", "false", "--server.headless", "true"]
+    assert argv[9:] == ["--server.port", "8501"]
+
+
+@pytest.mark.parametrize("address", ["0.0.0.0", "::", "192.168.1.20"])  # noqa: S104
+def test_a_network_address_without_a_password_does_not_start(
+    address, streamlit_calls, monkeypatch, capsys
+):
+    monkeypatch.setenv("CEVA_SERVER_ADDRESS", address)
+    monkeypatch.delenv("CEVA_APP_PASSWORD", raising=False)
+    assert launch.agent_card([]) == 5
+    assert "argv" not in streamlit_calls  # Streamlit was never started
+    err = capsys.readouterr().err
+    assert "CEVA_APP_PASSWORD" in err and address in err
+
+    monkeypatch.setenv("CEVA_APP_PASSWORD", "")  # an empty password is no password
+    assert launch.topdesk_page([]) == 5
+    assert "argv" not in streamlit_calls
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "127.0.0.2", "::1", "localhost", "  "])
+def test_a_loopback_address_or_none_stays_on_this_machine_without_a_password(
+    address, streamlit_calls, monkeypatch
+):
+    monkeypatch.setenv("CEVA_SERVER_ADDRESS", address)
+    monkeypatch.delenv("CEVA_APP_PASSWORD", raising=False)
+    assert launch.agent_card([]) == 0
+    assert streamlit_calls["argv"][4] == (address.strip() or "127.0.0.1")
+
+
+@pytest.mark.parametrize("address", ["everywhere", "0.0.0", "example.com", "0.0.0.0/0"])
+def test_an_address_that_is_not_an_ip_address_is_refused(
+    address, streamlit_calls, monkeypatch, capsys
+):
+    monkeypatch.setenv("CEVA_SERVER_ADDRESS", address)
+    monkeypatch.setenv("CEVA_APP_PASSWORD", "a-test-password")
+    assert launch.agent_card([]) == 4
+    assert "argv" not in streamlit_calls
+    assert "CEVA_SERVER_ADDRESS" in capsys.readouterr().err
+
+
+def test_the_command_line_still_cannot_set_the_address_even_on_a_server(
+    streamlit_calls, monkeypatch
+):
+    monkeypatch.setenv("CEVA_SERVER_ADDRESS", "0.0.0.0")  # noqa: S104
+    monkeypatch.setenv("CEVA_APP_PASSWORD", "a-test-password")
+    assert launch.agent_card(["--server.address", "10.0.0.5"]) == 4
+    assert "argv" not in streamlit_calls
+
+
+@pytest.mark.parametrize(
+    ("address", "loopback"),
+    [
+        ("127.0.0.1", True),
+        ("127.5.5.5", True),
+        ("::1", True),
+        ("localhost", True),
+        ("0.0.0.0", False),  # noqa: S104
+        ("::", False),
+        ("10.1.2.3", False),
+        ("not-an-address", False),
+        ("", False),
+    ],
+)
+def test_which_addresses_stay_on_this_machine(address, loopback):
+    assert launch.is_loopback(address) is loopback
