@@ -35,6 +35,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 # 2. then the helper itself
 COPY src ./src
 COPY research ./research
+# the evaluation dashboard (research/evaluation/eval_dashboard.py) reads this one file at run time
+COPY docs/dashboard/chart-notes.md ./docs/dashboard/chart-notes.md
 RUN uv sync --frozen --no-dev
 
 # A user without rights: the app only needs to read /app and to write in /tmp.

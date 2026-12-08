@@ -11,7 +11,11 @@ __pycache__
 data/
 made_up_data/
 site/
-docs/
+# docs are left out, except the chart notes that the evaluation dashboard reads at run time
+docs/*
+!docs/dashboard/
+docs/dashboard/*
+!docs/dashboard/chart-notes.md
 notebook/
 tests/
 tools/
