@@ -34,3 +34,7 @@ The helper only talks to a model server on 127.0.0.1, localhost or ::1, so the t
 - **The stack file must not be deployed with the old image tag**: the start command does not exist there. After the merge, the Build Image workflow makes the new image (it now also runs when `docker/` changes), and the tag in `docker-compose.yml` is replaced by that commit hash, as before.
 - **The volume must be writable by user 10001** (`ceva`). A new named volume is, because the image creates `/models` for that user. On Kubernetes a persistent volume may need `fsGroup`: if the pull log says "permission denied", that is why.
 - **The container grows**, and its restarts are slower while the model loads from the volume.
+
+## Update: the models
+
+The model of point 4 (Qwen3-8B) is replaced by Ministral 3 8B and 14B, one draft button each: see [decision 0010](0010-two-draft-buttons-ministral-8b-and-14b.md). Everything else of this decision stands.

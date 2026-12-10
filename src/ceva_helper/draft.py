@@ -16,6 +16,7 @@ kind of question from KIND_CHOICES and then writes. It is off by default, and no
 switches it on, so the helper writes the same drafts as before. Only our draft benchmark uses it.
 """
 
+import http.client
 import json
 import re
 import string
@@ -27,7 +28,7 @@ from functools import lru_cache
 import pandas as pd
 
 from ceva_helper.core.pipeline import read_form
-from ceva_helper.core.settings import DRAFT_BACKEND, DRAFT_MODEL, FIRST_MESSAGE_FILE
+from ceva_helper.core.settings import DRAFT_BACKEND, DRAFT_MODEL, DRAFT_TIMEOUT, FIRST_MESSAGE_FILE
 from ceva_helper.core.settings import OLLAMA_URL as SETTINGS_OLLAMA_URL
 from ceva_helper.core.settings import VLLM_URL as SETTINGS_VLLM_URL
 
@@ -292,7 +293,7 @@ def _ask_vllm(messages, model, options, details, want_kind):
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=180) as response:  # noqa: S310
+    with urllib.request.urlopen(request, timeout=DRAFT_TIMEOUT) as response:  # noqa: S310
         answer = json.loads(response.read())
     choice = (answer.get("choices") or [{}])[0]
     message = choice.get("message") or {}
@@ -350,7 +351,7 @@ def _ask_model(system, examples, user, model=MODEL, options=None, details=None, 
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=180) as response:  # noqa: S310
+    with urllib.request.urlopen(request, timeout=DRAFT_TIMEOUT) as response:  # noqa: S310
         answer = json.loads(response.read())
     if details is not None:
         message = answer.get("message", {})
@@ -524,7 +525,7 @@ def first_message(
         # no readable JSON with an english field: usually the token limit (done_reason length); keep the counts
         result["problems"] = ["the model's answer was cut off"]
         result["answer_counts"] = counts
-    except (urllib.error.URLError, TimeoutError) as error:
+    except (OSError, http.client.HTTPException) as error:  # URLError and TimeoutError are OSErrors
         result["problems"] = [f"the model did not answer ({getattr(error, 'code', '') or error})"]
     else:
         result["raw"] = raw

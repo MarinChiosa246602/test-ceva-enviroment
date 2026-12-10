@@ -10,9 +10,10 @@
 #                        page shows CEVA ticket text, and without a password it does not start.
 #                        Set it in the platform (Portainer), never in this repository.
 #
-#   CEVA_OLLAMA_MODEL    optional. An Ollama model to fetch and run INSIDE this container for the draft
-#                        message (for example hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M). Set CEVA_DRAFT_MODEL to the
-#                        same tag. Not set: no Ollama is started, the page runs on the rules alone.
+#   CEVA_OLLAMA_MODEL    optional. One or more Ollama models (comma separated) to fetch and run INSIDE this
+#                        container for the draft message, for example
+#                        hf.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M. Not set: no Ollama is
+#                        started, the page runs on the rules alone.
 #
 # Try it on your own machine before you deploy:
 #   docker run --rm -p 8501:8501 -e CEVA_SERVER_ADDRESS=0.0.0.0 -e CEVA_APP_PASSWORD=choose-one <image>

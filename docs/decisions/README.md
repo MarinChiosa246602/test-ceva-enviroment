@@ -14,6 +14,7 @@ One short file per decision: what we decided, why, what else we looked at, and w
 | [0007](0007-a-13th-command-for-monitoring.md) | A 13th command, `ceva-monitor`, for monitoring categories and volumes | Weekly signals and flags into the dashboard's run history; it ships to CEVA. |
 | [0008](0008-draft-on-a-local-vllm-server.md) | The draft can also use a local vLLM server (opt-in), and Qwen3-8B is the first model to try on it | `CEVA_DRAFT_BACKEND=vllm`, `VLLM_URL`; local only; the default stays Ollama and Ministral; not benchmarked. |
 | [0009](0009-ollama-inside-the-app-container-on-the-platform.md) | The draft model runs inside the app container on the platform (Ollama, CPU, Qwen3-8B) | Same container, 127.0.0.1 only, so the privacy guard is unchanged; off unless `CEVA_OLLAMA_MODEL` is set; not run on the platform yet. |
+| [0010](0010-two-draft-buttons-ministral-8b-and-14b.md) | Two draft buttons on the agent card: Ministral 3 8B and Ministral 3 14B | One button per model, drafts side by side; the server fetches both models. |
 
 Each record says its own status. A record that says "Accepted when this pull request is merged" is accepted once it is on `dev`.
 

@@ -20,7 +20,7 @@ from ceva_helper.apps import login, sim_api
 from ceva_helper.apps.sim_history import show_history
 from ceva_helper.apps.sim_live import connect_inputs, show_live_results
 from ceva_helper.core.pipeline import WINDOW_DAYS, clean_email, product_codes, run
-from ceva_helper.core.settings import local_ollama_only
+from ceva_helper.core.settings import draft_buttons, local_ollama_only
 from ceva_helper.draft import draft_ready, first_message, real_first_messages
 
 try:
@@ -437,47 +437,87 @@ if page == "TOPdesk view (simulated)":
             "<div class='td-sec'>Message to the warehouse colleague (draft, PROTOTYPE)</div>",
             unsafe_allow_html=True,
         )
+        buttons = draft_buttons()  # (label, model) pairs: one button per local model
         st.caption(
-            "Prototype: the team has not chosen the local model yet. Ministral 3 14B is used for testing only."
+            "Prototype: the team has not chosen the local model yet. "
+            + (
+                "Two models can be tried on the same email: "
+                + " and ".join(label for label, _ in buttons)
+                + ". "
+                if len(buttons) > 1
+                else ""
+            )
+            + "Only one model sits in memory at a time, so the first draft after a switch is slower."
         )
         chosen_sub = (
             st.session_state.get(f"Subcategory_{wkey}") or props.get("Subcategory", (None,))[0]
         )
         draft_key = f"draft_{wkey}_{abs(hash(str(chosen_sub))) % 10**6}"
+        ready = {tag: draft_ready(tag) for _label, tag in buttons} if not OLLAMA_NOTE else {}
         if OLLAMA_NOTE:
             st.info(f"The draft is off: {OLLAMA_NOTE}")
-        elif not draft_ready():
+        elif not any(ready.values()):
             st.info(
-                "Start the local AI model (Ollama, or vLLM when CEVA_DRAFT_BACKEND is vllm) to write the draft. Everything else on this page works without it."
+                "Start the local AI model (Ollama, or vLLM when CEVA_DRAFT_BACKEND is vllm) to write the draft. "
+                "Everything else on this page works without it. "
+                "Models needed: " + ", ".join(f"{label} ({tag})" for label, tag in buttons) + "."
             )
         else:
-            if st.button("Write the draft (local AI model, offline)", key="btn_" + draft_key):
-                with st.spinner("The local model is writing the question..."):
-                    try:  # the earlier agent examples are in folder 11 of the data folder
-                        drafted = first_message(p["body"], chosen_sub, settings.get("zero_code"))
-                    except Exception:  # no examples file here: write it without examples
-                        drafted = first_message(
-                            p["body"], chosen_sub, settings.get("zero_code"), examples=[]
+            for column, (label, tag) in zip(st.columns(len(buttons)), buttons, strict=True):
+                result_key = f"{draft_key}_{tag}"
+                with column:
+                    if st.button(
+                        f"Write the draft with {label}",
+                        key="btn_" + result_key,
+                        disabled=not ready[tag],
+                        help=None
+                        if ready[tag]
+                        else f"{label} is not in Ollama yet: ollama pull {tag}",
+                    ):
+                        with st.spinner(f"{label} is writing the question..."):
+                            try:  # the earlier agent examples are in folder 11 of the data folder
+                                drafted = first_message(
+                                    p["body"], chosen_sub, settings.get("zero_code"), model=tag
+                                )
+                            except Exception:  # no examples file here: write it without examples
+                                try:
+                                    drafted = first_message(
+                                        p["body"],
+                                        chosen_sub,
+                                        settings.get("zero_code"),
+                                        model=tag,
+                                        examples=[],
+                                    )
+                                except Exception as error:  # this model only: the page goes on
+                                    drafted = {
+                                        "draft": None,
+                                        "problems": [f"the draft failed ({type(error).__name__})"],
+                                    }
+                            st.session_state[result_key] = drafted
+                            # the text box keeps what the agent typed under its key: drop it, so the
+                            # new draft is shown and not the old edit
+                            st.session_state.pop("text_" + result_key, None)
+                    if not ready[tag]:
+                        st.caption(f"{label} is not installed in Ollama yet (ollama pull {tag}).")
+                    res = st.session_state.get(result_key)
+                    if res and res["draft"]:
+                        st.text_area(
+                            f"Draft by {label} (the agent edits it if needed, then sends it)",
+                            hide(res["draft"]),
+                            height=280,
+                            key="text_" + result_key,
                         )
-                    st.session_state[draft_key] = drafted
-            res = st.session_state.get(draft_key)
-            if res and res["draft"]:
-                st.text_area(
-                    "Draft (the agent edits it if needed, then sends it)",
-                    hide(res["draft"]),
-                    height=280,
-                    key="text_" + draft_key,
-                )
-                st.caption(
-                    f"The model wrote only the question, with {res['examples']} real agent example(s) from the "
-                    f"same subcategory, in {res['seconds']} s. The lines under it are copied from the email. "
-                    "Safety check passed: no invented numbers or codes. Nothing is sent."
-                )
-            elif res:
-                st.warning(
-                    "No safe draft for this email (" + "; ".join(res["problems"]) + "). "
-                    "The agent writes the message as today."
-                )
+                        st.caption(
+                            f"{label} wrote only the question, with {res['examples']} real agent example(s) "
+                            f"from the same subcategory, in {res['seconds']} s. The lines under it are copied "
+                            "from the email. Safety check passed: no invented numbers or codes. Nothing is sent."
+                        )
+                    elif res:
+                        st.warning(
+                            f"No safe draft from {label} for this email ("
+                            + "; ".join(res["problems"])
+                            + "). The agent writes the message as today."
+                        )
         if show_truth:
             real = real_first_messages().get(t["Call Number"])
             if real:

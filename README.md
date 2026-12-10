@@ -1070,6 +1070,7 @@ The helper reads its settings from environment variables, never from the code. I
 | `CEVA_DRAFT_MODEL` | `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M` (with `CEVA_DRAFT_BACKEND=vllm`: `Qwen/Qwen3-8B`) | The draft model ([decision 0006](docs/decisions/0006-draft-model-setting-and-llm-changes.md)): an Ollama tag, or a model id of your vLLM server. |
 | `CEVA_DRAFT_BACKEND` | `ollama` | Which local server writes the draft: `ollama` or `vllm` ([decision 0008](docs/decisions/0008-draft-on-a-local-vllm-server.md)). Not benchmarked: the default stays Ollama. |
 | `VLLM_URL` | `http://127.0.0.1:8000` | The local vLLM server, used only with `CEVA_DRAFT_BACKEND=vllm`: 127.0.0.1, localhost or ::1 only, like `OLLAMA_URL`. |
+| `CEVA_DRAFT_TIMEOUT` | `180` | Seconds the draft waits for the model (at most 86400). A CPU server needs more: the first draft also loads the model. |
 | `CEVA_TEXT_MODE` | `export` | `export` for the anonymised export text, `live` for TOPdesk text. Building and training refuse `live`. The TOPdesk tools ignore it: use `--text-mode` (or the switch on the page). |
 | `CEVA_RULES_FILE` | the packaged `learned_rules.json` | Another rules file for the TOPdesk tools. `ceva-topdesk-test` and the TOPdesk page use it only when the data folder holds no `10 Simulated TOPdesk (Plan B)/helper_store.sqlite`; `ceva-fake-topdesk` always takes its labels from it. |
 | `CEVA_SUPPLIER_FILE` | not set | A supplier list file (xlsx or csv) instead of `lists/suppliers.py`. |

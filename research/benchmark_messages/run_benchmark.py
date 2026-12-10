@@ -45,6 +45,7 @@ from ceva_helper.core.settings import (
     DEFAULT_VLLM_DRAFT_MODEL,
     EMBED_MODEL,
     FIRST_MESSAGE_FILE,
+    MINISTRAL_8B_DRAFT_MODEL,
     OLLAMA_URL,
     QWEN3_8B_DRAFT_MODEL,
     QWEN_DRAFT_MODEL,
@@ -90,7 +91,7 @@ MODELS = {
     "qwen3-4b": QWEN_DRAFT_MODEL,
     "qwen3-4b-kind": QWEN_DRAFT_MODEL,  # 26 Nov test: same model, picks the kind of question first (with a hint)
     "ministral-3-14b": DEFAULT_DRAFT_MODEL,
-    "ministral-3-8b": "hf.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M",
+    "ministral-3-8b": MINISTRAL_8B_DRAFT_MODEL,
     "gemma-4-e4b": "hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M",
     # Qwen3-8B, not benchmarked yet (decision 0008). "qwen3-8b" runs in Ollama; the two "-vllm" rows are
     # model ids of a local vLLM server and only run with CEVA_DRAFT_BACKEND=vllm (BF16, about 16 GB,

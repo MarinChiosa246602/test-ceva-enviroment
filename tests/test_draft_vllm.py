@@ -461,3 +461,50 @@ def test_the_speed_test_stops_on_a_vllm_on_another_computer(monkeypatch, default
         measure_speed.stay_local()
     monkeypatch.setattr(measure_speed, "VLLM_URL", "http://127.0.0.1:8000")
     measure_speed.stay_local()
+
+
+# ---------------------------------------------------------------- how long the draft waits for the model
+def test_the_draft_timeout_is_a_setting_with_180_seconds_as_default(tmp_path):
+    assert settings.DRAFT_TIMEOUT == 180  # conftest removed CEVA_DRAFT_TIMEOUT
+    for text, expected in [
+        ("", 180),
+        ("900", 900.0),
+        (" 45 ", 45.0),
+        ("abc", 180),
+        ("0", 180),
+        ("-5", 180),
+        ("inf", 180),  # a socket cannot wait for ever: inf raises OverflowError
+        ("nan", 180),
+        ("1e300", 86400.0),  # at most one day
+    ]:
+        assert settings._timeout_seconds(text) == expected, text  # noqa: SLF001
+
+
+@pytest.mark.parametrize("backend", ["ollama", "vllm"])
+def test_both_backends_wait_as_long_as_the_setting_says(monkeypatch, backend):
+    waited = []
+
+    def fake_urlopen(request, timeout=0):
+        waited.append(timeout)
+        body = {"message": {"content": json.dumps({"english": SENTENCE})}}
+        if backend == "vllm":
+            body = chat_answer()
+        return FakeResponse(json.dumps(body).encode())
+
+    monkeypatch.setattr(draft.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(draft, "BACKEND", backend)
+    draft.first_message(EMAIL, None, examples=[])
+    monkeypatch.setattr(draft, "DRAFT_TIMEOUT", 900.0)
+    draft.first_message(EMAIL, None, examples=[])
+    assert waited == [180, 900.0]
+
+
+def test_a_dropped_connection_gives_no_draft_and_no_crash(vllm):
+    import http.client
+
+    _sent, reply = vllm
+    for error in (http.client.RemoteDisconnected("closed"), ConnectionResetError("reset")):
+        reply["answer"] = error
+        out = draft.first_message(EMAIL, None, examples=[])
+        assert out["draft"] is None
+        assert out["problems"] and out["problems"][0].startswith("the model did not answer")
