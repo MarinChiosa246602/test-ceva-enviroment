@@ -720,3 +720,28 @@ def test_load_real_stops_clearly_on_the_made_up_folder_11(tmp_path, monkeypatch)
     message = str(stop.value.code)
     assert "no column created, request_type, site, email_body" in message
     assert "--data made_up" in message
+
+
+# ---------------------------------------------------------------- Qwen3-8B rows and the vLLM backend (decision 0008)
+def test_the_qwen3_8b_rows_use_fixed_model_ids():
+    from ceva_helper.core import settings
+
+    assert run_benchmark.MODELS["qwen3-8b"] == settings.QWEN3_8B_DRAFT_MODEL
+    assert run_benchmark.MODELS["qwen3-8b-vllm"] == "Qwen/Qwen3-8B"
+    assert run_benchmark.MODELS["qwen3-8b-awq-vllm"] == "Qwen/Qwen3-8B-AWQ"
+    assert run_benchmark.MODELS["ministral-3-14b"] == settings.DEFAULT_DRAFT_MODEL  # not changed
+
+
+def test_the_benchmark_stops_when_vllm_is_on_another_computer(monkeypatch):
+    import urllib.request
+
+    from ceva_helper.core import settings
+
+    monkeypatch.setattr(urllib.request, "_opener", None)  # pytest puts the old opener back
+    monkeypatch.setattr(draft, "BACKEND", "vllm")
+    monkeypatch.setattr(settings, "DRAFT_BACKEND", "vllm")
+    monkeypatch.setattr(settings, "VLLM_URL", "http://10.1.2.3:8000")
+    with pytest.raises(
+        SystemExit, match="VLLM_URL is http://10.1.2.3:8000, which is not this laptop"
+    ):
+        run_benchmark.main(["--contestants", "rules"])

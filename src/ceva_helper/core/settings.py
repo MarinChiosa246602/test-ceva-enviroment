@@ -6,8 +6,12 @@ Change these with environment variables, never in the code, so the same code run
                       default: the folder "data" in the code folder, next to src/ (in .gitignore)
     OLLAMA_URL        the local Ollama server; default http://127.0.0.1:11434 (this laptop only)
     CEVA_EMBED_MODEL  the embedding model in Ollama for the meaning model (ensemble.py); default bge-m3
-    CEVA_DRAFT_MODEL  the model in Ollama that writes the draft message (draft.py); ceva-check-setup
-                      checks the same one; default DEFAULT_DRAFT_MODEL below (Ministral 3 14B)
+    CEVA_DRAFT_MODEL  the model that writes the draft message (draft.py); ceva-check-setup
+                      checks the same one; default DEFAULT_DRAFT_MODEL below (Ministral 3 14B in
+                      Ollama), or DEFAULT_VLLM_DRAFT_MODEL when CEVA_DRAFT_BACKEND is vllm
+    CEVA_DRAFT_BACKEND  which local server writes the draft: "ollama" (default) or "vllm" (decision 0008)
+    VLLM_URL          the local vLLM server, only used when CEVA_DRAFT_BACKEND is vllm; default
+                      http://127.0.0.1:8000 (this laptop only)
     CEVA_TICKETS_FILE the ticket list export (xlsx, sheet "first line call"); default the 5 Oct file in 01 Tickets
     CEVA_TEXT_FILE    the Request and Action text export (csv: naam, verzoek, actie); default the 3 Oct file in 02
     CEVA_TEST_START   the build learns from tickets before this day and tests on the ones from it; default 2026-07-01
@@ -62,7 +66,25 @@ EMBED_MODEL = os.environ.get("CEVA_EMBED_MODEL", "bge-m3")
 # and the tests that were measured with it.
 DEFAULT_DRAFT_MODEL = "hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M"
 QWEN_DRAFT_MODEL = "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"
-DRAFT_MODEL = os.environ.get("CEVA_DRAFT_MODEL", "").strip() or DEFAULT_DRAFT_MODEL
+# Qwen3-8B (Alibaba, Apache 2.0), the model of https://recipes.vllm.ai/Qwen/Qwen3-8B. Not benchmarked
+# and not the default (decision 0006 point 3 and decision 0008): switch it on with the settings.
+QWEN3_8B_DRAFT_MODEL = "hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M"  # the Ollama tag (about 5 GB, 4-bit)
+DEFAULT_VLLM_DRAFT_MODEL = "Qwen/Qwen3-8B"  # the vLLM model id of the recipe (BF16, about 16 GB)
+VLLM_QWEN3_8B_AWQ_MODEL = (
+    "Qwen/Qwen3-8B-AWQ"  # 4-bit (about 6 GB): the one that can fit 8 GB of VRAM
+)
+DRAFT_BACKENDS = ("ollama", "vllm")
+DRAFT_BACKEND = os.environ.get("CEVA_DRAFT_BACKEND", "").strip().lower() or "ollama"
+if DRAFT_BACKEND not in DRAFT_BACKENDS:
+    raise SystemExit(
+        f"CEVA_DRAFT_BACKEND is {DRAFT_BACKEND!r}. Use one of: {', '.join(DRAFT_BACKENDS)} "
+        "(or remove it for ollama)."
+    )
+VLLM_URL = os.environ.get("VLLM_URL", "").strip() or "http://127.0.0.1:8000"
+# an Ollama tag means nothing to vLLM, so each backend has its own default model
+DRAFT_MODEL = os.environ.get("CEVA_DRAFT_MODEL", "").strip() or (
+    DEFAULT_VLLM_DRAFT_MODEL if DRAFT_BACKEND == "vllm" else DEFAULT_DRAFT_MODEL
+)
 # the two export files the build reads; a newer export can keep its own file name
 TICKETS_FILE = Path(
     os.environ.get("CEVA_TICKETS_FILE")
@@ -78,18 +100,38 @@ TEST_START = os.environ.get("CEVA_TEST_START") or "2026-07-01"
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
-def local_ollama_only(url=None):
-    """Make sure every call to Ollama stays on this laptop. Call it before the first Ollama call.
+def draft_server():
+    """The (setting name, address) of the server that writes the draft: Ollama or, if chosen, vLLM."""
+    if DRAFT_BACKEND == "vllm":
+        return "VLLM_URL", VLLM_URL
+    return "OLLAMA_URL", OLLAMA_URL
 
-    We send the email text to Ollama. So we stop when OLLAMA_URL points at another computer, and we make
-    every urllib call in this program skip the proxy settings of the laptop (company or guest network),
-    so a proxy never gets that text. Tests that replace urllib.request.urlopen keep working.
+
+def draft_server_problem():
+    """None when the server that writes the draft is on this laptop, else a one-line reason (no draft)."""
+    name, url = draft_server()
+    if (urllib.parse.urlsplit(url).hostname or "") not in LOCAL_HOSTS:
+        return f"{name} is not this laptop, so no draft"
+    return None
+
+
+def local_ollama_only(url=None):
+    """Make sure every call to Ollama (and to vLLM, when it writes the drafts) stays on this laptop.
+
+    Call it before the first call. We send the email text to Ollama, and to vLLM when
+    CEVA_DRAFT_BACKEND is vllm. So we stop when OLLAMA_URL (or that VLLM_URL) points at another
+    computer, and we make every urllib call in this program skip the proxy settings of the laptop
+    (company or guest network), so a proxy never gets that text. Tests that replace
+    urllib.request.urlopen keep working. With a url given, only that address is checked.
     """
-    url = OLLAMA_URL if url is None else url
-    host = urllib.parse.urlsplit(url).hostname or ""
-    if host not in LOCAL_HOSTS:
-        raise SystemExit(
-            f"OLLAMA_URL is {url}, which is not this laptop. Set it to http://127.0.0.1:11434 (or remove "
-            "it): the email text must never leave the laptop."
-        )
+    checks = [("OLLAMA_URL", OLLAMA_URL if url is None else url, "http://127.0.0.1:11434")]
+    if url is None and DRAFT_BACKEND == "vllm":
+        checks.append(("VLLM_URL", VLLM_URL, "http://127.0.0.1:8000"))
+    for name, address, example in checks:
+        host = urllib.parse.urlsplit(address).hostname or ""
+        if host not in LOCAL_HOSTS:
+            raise SystemExit(
+                f"{name} is {address}, which is not this laptop. Set it to {example} (or remove "
+                "it): the email text must never leave the laptop."
+            )
     urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))

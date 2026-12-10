@@ -1067,7 +1067,9 @@ The helper reads its settings from environment variables, never from the code. I
 | `CEVA_TEST_START` | `2026-07-01` | Tickets from this date are the test tickets; the helper learns only from earlier ones. |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | The local Ollama: 127.0.0.1, localhost or ::1 only. With any other host nothing is sent to Ollama: the commands that need it stop, and the agent card runs without the meaning model and the draft. |
 | `CEVA_EMBED_MODEL` | `bge-m3` | The meaning model in Ollama. `ceva-train` accepts only `bge-m3` (or `bge-m3:latest`), unless `--words-only`. |
-| `CEVA_DRAFT_MODEL` | `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M` | The draft model in Ollama ([decision 0006](docs/decisions/0006-draft-model-setting-and-llm-changes.md)). |
+| `CEVA_DRAFT_MODEL` | `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M` (with `CEVA_DRAFT_BACKEND=vllm`: `Qwen/Qwen3-8B`) | The draft model ([decision 0006](docs/decisions/0006-draft-model-setting-and-llm-changes.md)): an Ollama tag, or a model id of your vLLM server. |
+| `CEVA_DRAFT_BACKEND` | `ollama` | Which local server writes the draft: `ollama` or `vllm` ([decision 0008](docs/decisions/0008-draft-on-a-local-vllm-server.md)). Not benchmarked: the default stays Ollama. |
+| `VLLM_URL` | `http://127.0.0.1:8000` | The local vLLM server, used only with `CEVA_DRAFT_BACKEND=vllm`: 127.0.0.1, localhost or ::1 only, like `OLLAMA_URL`. |
 | `CEVA_TEXT_MODE` | `export` | `export` for the anonymised export text, `live` for TOPdesk text. Building and training refuse `live`. The TOPdesk tools ignore it: use `--text-mode` (or the switch on the page). |
 | `CEVA_RULES_FILE` | the packaged `learned_rules.json` | Another rules file for the TOPdesk tools. `ceva-topdesk-test` and the TOPdesk page use it only when the data folder holds no `10 Simulated TOPdesk (Plan B)/helper_store.sqlite`; `ceva-fake-topdesk` always takes its labels from it. |
 | `CEVA_SUPPLIER_FILE` | not set | A supplier list file (xlsx or csv) instead of `lists/suppliers.py`. |

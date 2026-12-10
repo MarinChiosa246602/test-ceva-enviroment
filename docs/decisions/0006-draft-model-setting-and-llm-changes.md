@@ -35,3 +35,7 @@ We also keep testing other local models and prompt ideas: other Ministral 3 size
 ## Update: the default is now Ministral 3 14B
 
 The default of `CEVA_DRAFT_MODEL` changed from Qwen3-4B-Instruct-2507 to `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M` (a request from Marin). On the same 200 test tickets (26 and 27 Nov, university workspace, draft step version 1) the 14B asks the right question on 57.0%, against 36.5% for Qwen3-4B on 9 Nov, but only 79.5% of its drafts pass the safety check (Qwen3-4B: 90.5%). The safety check in the helper is unchanged, so an unsafe draft is still refused, but more drafts will be refused than with Qwen. The safety fix (version 2: 95.5% safe) is not in the helper yet. No model reaches the 65% bar. The 14B is about 9 GB: check it fits the laptop. The old tag stays in `settings.py` as `QWEN_DRAFT_MODEL`, so the benchmark rows `qwen3-4b` and `qwen3-4b-kind` still run the Qwen model; `ministral-3-14b` is a new benchmark row.
+
+## Update: a vLLM backend
+
+Point 4 ("through Ollama on 127.0.0.1") is extended, not replaced, by [decision 0008](0008-draft-on-a-local-vllm-server.md): the draft can also run on a local vLLM server on 127.0.0.1, switched on with `CEVA_DRAFT_BACKEND=vllm`. The default is unchanged, and points 1 to 3 apply to it in full.

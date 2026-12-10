@@ -10,3 +10,4 @@ import os
 for name in [name for name in os.environ if name.upper().startswith("CEVA_")]:
     del os.environ[name]
 os.environ["OLLAMA_URL"] = "http://127.0.0.1:9"
+os.environ.pop("VLLM_URL", None)  # the default 127.0.0.1:8000, as in tests/conftest.py

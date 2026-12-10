@@ -21,7 +21,7 @@ from ceva_helper.apps.sim_history import show_history
 from ceva_helper.apps.sim_live import connect_inputs, show_live_results
 from ceva_helper.core.pipeline import WINDOW_DAYS, clean_email, product_codes, run
 from ceva_helper.core.settings import local_ollama_only
-from ceva_helper.draft import first_message, ollama_ready, real_first_messages
+from ceva_helper.draft import draft_ready, first_message, real_first_messages
 
 try:
     # The meaning model and the draft send the email text to Ollama: only on this laptop, never through
@@ -446,9 +446,9 @@ if page == "TOPdesk view (simulated)":
         draft_key = f"draft_{wkey}_{abs(hash(str(chosen_sub))) % 10**6}"
         if OLLAMA_NOTE:
             st.info(f"The draft is off: {OLLAMA_NOTE}")
-        elif not ollama_ready():
+        elif not draft_ready():
             st.info(
-                "Start Ollama (the local AI model) to write the draft. Everything else on this page works without it."
+                "Start the local AI model (Ollama, or vLLM when CEVA_DRAFT_BACKEND is vllm) to write the draft. Everything else on this page works without it."
             )
         else:
             if st.button("Write the draft (local AI model, offline)", key="btn_" + draft_key):

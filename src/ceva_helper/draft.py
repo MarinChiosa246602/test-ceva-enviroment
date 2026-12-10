@@ -5,7 +5,8 @@ model we use now (it replaced Qwen3-4B-Instruct-2507, which the 9 Nov results we
 model needs no code change. Using any model for drafts also needs CEVA's written OK (the BRD says
 no model for drafts).
 
-The local model (Ministral 3 14B in Ollama, offline) writes ONLY the question and the reason. Rules copy the form lines
+The local model (Ministral 3 14B in Ollama, offline; or, if CEVA_DRAFT_BACKEND is vllm, a model on a
+local vLLM server such as Qwen3-8B, see decision 0008) writes ONLY the question and the reason. Rules copy the form lines
 (location, seller or supplier, product lines) from the email under it. Values are hidden from the model behind
 markers like <<COUNT_A>> and put back afterwards, so the model can never change or invent a number.
 Nothing is sent: the agent reads, edits and sends the message.
@@ -26,10 +27,13 @@ from functools import lru_cache
 import pandas as pd
 
 from ceva_helper.core.pipeline import read_form
-from ceva_helper.core.settings import DRAFT_MODEL, FIRST_MESSAGE_FILE
+from ceva_helper.core.settings import DRAFT_BACKEND, DRAFT_MODEL, FIRST_MESSAGE_FILE
 from ceva_helper.core.settings import OLLAMA_URL as SETTINGS_OLLAMA_URL
+from ceva_helper.core.settings import VLLM_URL as SETTINGS_VLLM_URL
 
 OLLAMA_URL = SETTINGS_OLLAMA_URL  # set with OLLAMA_URL (see settings.py)
+VLLM_URL = SETTINGS_VLLM_URL  # set with VLLM_URL; only used when BACKEND is "vllm"
+BACKEND = DRAFT_BACKEND  # set with CEVA_DRAFT_BACKEND: "ollama" (default) or "vllm" (decision 0008)
 MODEL = DRAFT_MODEL  # set with CEVA_DRAFT_MODEL (see settings.py)
 DATASET = FIRST_MESSAGE_FILE  # folder 11 under CEVA_DATA_DIR (see settings.py)
 
@@ -208,6 +212,107 @@ def ollama_ready(model=MODEL):
         return False
 
 
+def vllm_ready(model=MODEL):
+    """Return True when the local vLLM server answers and serves the model (/v1/models)."""
+    try:
+        # S310: the URL is our own local vLLM server from settings.py.
+        with urllib.request.urlopen(f"{VLLM_URL.rstrip('/')}/v1/models", timeout=3) as response:  # noqa: S310
+            return any(m["id"] == model for m in json.loads(response.read())["data"])
+    except Exception:
+        return False
+
+
+def draft_ready(model=MODEL):
+    """Return True when the server that writes the drafts (BACKEND) answers and has the model."""
+    return vllm_ready(model) if BACKEND == "vllm" else ollama_ready(model)
+
+
+def _answer_schema(want_kind):
+    """The JSON the model must answer with: {"english"} or, in the kind-first test, {"kind", "english"}."""
+    if not want_kind:
+        return {
+            "type": "object",
+            "properties": {"english": {"type": "string"}},
+            "required": ["english"],
+        }
+    return {
+        "type": "object",
+        "properties": {
+            "kind": {"type": "string", "enum": list(KIND_CHOICES)},
+            "english": {"type": "string"},
+        },
+        "required": ["kind", "english"],
+    }
+
+
+def _unpack(parsed, want_kind):
+    """The sentence (and, in the kind-first test, the kind) out of the parsed JSON answer."""
+    if want_kind:
+        return parsed["english"], parsed["kind"]
+    return parsed["english"]
+
+
+# the Ollama options this helper sets, under the name vLLM knows them by in a chat request; the other
+# Ollama options (num_ctx, num_gpu, num_batch) have no per-request twin: num_ctx is the server's
+# --max-model-len, and the graphics card is chosen where the server starts
+VLLM_OPTIONS = {
+    "num_predict": "max_tokens",
+    "temperature": "temperature",
+    "seed": "seed",
+    "top_p": "top_p",
+}
+THINK_BLOCK = re.compile(r"(?s)<think>.*?</think>")
+
+
+def _ask_vllm(messages, model, options, details, want_kind):
+    """One call to the local vLLM server (OpenAI-style /v1/chat/completions); same answer as Ollama's.
+
+    Qwen3 thinks by default, so thinking is switched off in the request (chat_template_kwargs): the
+    300 tokens must hold the JSON object only. A <think> block is cut out of the answer anyway, in case
+    the server does not do it. The JSON shape is forced with response_format. details gets the same
+    counts as for Ollama (finish_reason is done_reason, completion_tokens is eval_count, ...).
+    """
+    opts = {"temperature": 0, "seed": 42, "num_predict": 300}
+    if options:
+        opts.update(options)
+    body = {
+        "model": model,
+        "messages": messages,
+        "stream": False,
+        "chat_template_kwargs": {"enable_thinking": False},
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "draft", "strict": True, "schema": _answer_schema(want_kind)},
+        },
+    }
+    body.update({VLLM_OPTIONS[name]: value for name, value in opts.items() if name in VLLM_OPTIONS})
+    # S310: the URL is our own local vLLM server from settings.py.
+    request = urllib.request.Request(  # noqa: S310
+        f"{VLLM_URL.rstrip('/')}/v1/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=180) as response:  # noqa: S310
+        answer = json.loads(response.read())
+    choice = (answer.get("choices") or [{}])[0]
+    message = choice.get("message") or {}
+    content = message.get("content") or ""
+    if details is not None:
+        usage = answer.get("usage") or {}
+        details.update(
+            {
+                "done_reason": choice.get("finish_reason"),
+                "eval_count": usage.get("completion_tokens"),
+                "prompt_eval_count": usage.get("prompt_tokens"),
+                "content_chars": len(content),
+                "thinking_chars": len(
+                    message.get("reasoning_content") or message.get("reasoning") or ""
+                ),
+            }
+        )
+    return _unpack(json.loads(THINK_BLOCK.sub("", content).strip()), want_kind)
+
+
 def _ask_model(system, examples, user, model=MODEL, options=None, details=None, want_kind=False):
     """One call to the local model; `options` (for example num_gpu 0) are added to the fixed defaults.
 
@@ -226,6 +331,8 @@ def _ask_model(system, examples, user, model=MODEL, options=None, details=None, 
             {"role": "assistant", "content": example_out},
         ]
     messages.append({"role": "user", "content": user})
+    if BACKEND == "vllm":  # decision 0008: the Ollama request below is not touched by this
+        return _ask_vllm(messages, model, options, details, want_kind)
     opts = {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 300}
     if options:
         opts.update(options)
@@ -234,20 +341,7 @@ def _ask_model(system, examples, user, model=MODEL, options=None, details=None, 
         "messages": messages,
         "stream": False,
         "think": False,  # thinking off: Gemma 4 thinks by default in Ollama and spent all 300 tokens on it
-        "format": {
-            "type": "object",
-            "properties": {"english": {"type": "string"}},
-            "required": ["english"],
-        }
-        if not want_kind
-        else {
-            "type": "object",
-            "properties": {
-                "kind": {"type": "string", "enum": list(KIND_CHOICES)},
-                "english": {"type": "string"},
-            },
-            "required": ["kind", "english"],
-        },
+        "format": _answer_schema(want_kind),
         "options": opts,
     }
     # S310: the URL is our own local Ollama server from settings.py.
@@ -269,10 +363,7 @@ def _ask_model(system, examples, user, model=MODEL, options=None, details=None, 
                 "thinking_chars": len(message.get("thinking") or ""),
             }
         )
-    parsed = json.loads(answer["message"]["content"])
-    if want_kind:
-        return parsed["english"], parsed["kind"]
-    return parsed["english"]
+    return _unpack(json.loads(answer["message"]["content"]), want_kind)
 
 
 # ---------------------------------------------------------------- examples: real agent questions from the learn tickets
