@@ -28,7 +28,13 @@ from functools import lru_cache
 import pandas as pd
 
 from ceva_helper.core.pipeline import read_form
-from ceva_helper.core.settings import DRAFT_BACKEND, DRAFT_MODEL, DRAFT_TIMEOUT, FIRST_MESSAGE_FILE
+from ceva_helper.core.settings import (
+    DRAFT_BACKEND,
+    DRAFT_MODEL,
+    DRAFT_TIMEOUT,
+    FIRST_MESSAGE_FILE,
+    vllm_url_for,
+)
 from ceva_helper.core.settings import OLLAMA_URL as SETTINGS_OLLAMA_URL
 from ceva_helper.core.settings import VLLM_URL as SETTINGS_VLLM_URL
 
@@ -213,11 +219,16 @@ def ollama_ready(model=MODEL):
         return False
 
 
+def _vllm_url(model):
+    """The vLLM server that serves this model: its own address in CEVA_VLLM_SERVERS, else VLLM_URL."""
+    return vllm_url_for(model, default=VLLM_URL).rstrip("/")
+
+
 def vllm_ready(model=MODEL):
     """Return True when the local vLLM server answers and serves the model (/v1/models)."""
     try:
         # S310: the URL is our own local vLLM server from settings.py.
-        with urllib.request.urlopen(f"{VLLM_URL.rstrip('/')}/v1/models", timeout=3) as response:  # noqa: S310
+        with urllib.request.urlopen(f"{_vllm_url(model)}/v1/models", timeout=3) as response:  # noqa: S310
             return any(m["id"] == model for m in json.loads(response.read())["data"])
     except Exception:
         return False
@@ -280,16 +291,17 @@ def _ask_vllm(messages, model, options, details, want_kind):
         "model": model,
         "messages": messages,
         "stream": False,
-        "chat_template_kwargs": {"enable_thinking": False},
         "response_format": {
             "type": "json_schema",
             "json_schema": {"name": "draft", "strict": True, "schema": _answer_schema(want_kind)},
         },
     }
     body.update({VLLM_OPTIONS[name]: value for name, value in opts.items() if name in VLLM_OPTIONS})
+    if "qwen3" in model.lower():  # only Qwen3 thinks (the Ministral 3 models never do)
+        body["chat_template_kwargs"] = {"enable_thinking": False}
     # S310: the URL is our own local vLLM server from settings.py.
     request = urllib.request.Request(  # noqa: S310
-        f"{VLLM_URL.rstrip('/')}/v1/chat/completions",
+        f"{_vllm_url(model)}/v1/chat/completions",
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"},
     )

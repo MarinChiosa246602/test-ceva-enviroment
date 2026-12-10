@@ -30,7 +30,7 @@ You can think of the helper as four parts that stack: each row of the table adds
 |---|---|---|---|---|
 | Rules only | no | the Python program: 170 MB at its peak (measured with both field models loaded; a shorter run on 20 Nov showed 191 MB, so read it as 170 to 190 MB) | 0.49 GB (the `.venv` folder right after `uv sync`) | no |
 | + words model | no | the same | + the trained model file (14 MB on your export) | no |
-| + meaning model (bge-m3) | yes | + 0.7 GB | + 3.4 GB Ollama + 1.2 GB bge-m3 | no: about 0.2 s per ticket without one |
+| + meaning model (bge-m3 as measured; Qwen3-Embedding 4B is about 2.5 GB and not measured) | yes | + 0.7 GB | + 3.4 GB Ollama + 1.2 GB bge-m3 | no: about 0.2 s per ticket without one |
 | + draft model (Ministral 3 14B) | yes | about + 9 GB (estimate from the file size; not measured on a laptop) | + about 9 GB (estimate) | advised; the timings we have are for the old Qwen3-4B draft model (371 ms per draft with our card, 8,040 ms without): measure the 14B on your card |
 
 With all four parts together, that comes to about 4.2 GB of memory on top of Windows and the browser, and about 7.5 GB of disk plus the data.
@@ -51,6 +51,7 @@ Based on what we measured, we advise:
 | `.venv` with the notebook tools as well (126 packages, plus the helper itself) | 0.63 GB (633,975,339 bytes, right after `uv sync --locked --group notebook`; measured on 26 Nov 2026); it grows once the notebook has run |
 | The Ollama program for Windows (with its graphics card libraries) | 3.4 GB (3,384,844,420 bytes) |
 | bge-m3 | 1.2 GB (1,157,672,605 bytes) |
+| qwen3-embedding:4b | about 2.5 GB (from the Ollama library, not measured on this machine) |
 | Ministral 3 14B Instruct 2512, Q4_K_M | about 9.1 GB (estimate from the model files, not measured on this machine; Qwen3-4B, the old draft model, was 2.5 GB) |
 | Total without data | about 7.5 GB (about 7.7 GB with the notebook tools) |
 
@@ -233,12 +234,12 @@ Ollama (MIT licence) is the program that runs the two local models on the same m
 
 bge-m3 comes from its page in the Ollama library (ollama.com/library/bge-m3), and the draft model from the Hugging Face repository mistralai/Ministral-3-14B-Instruct-2512-GGUF, file Q4_K_M. The model cards on those pages are the makers' own description.
 
-We did not train or change either model. The meaning model's tag comes from `CEVA_EMBED_MODEL` (default `bge-m3`, see the settings below), and the training accepts only bge-m3. The draft model's tag comes from `CEVA_DRAFT_MODEL` (default `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M`, see the settings below).
+We did not train or change either model. The meaning model's tag comes from `CEVA_EMBED_MODEL` (default `qwen3-embedding:4b`, see the settings below), and the training accepts only Qwen3-Embedding or bge-m3 (decision 0012; the scores in this document are bge-m3's). The draft model's tag comes from `CEVA_DRAFT_MODEL` (default `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M`, see the settings below).
 
 Install the two models once. This needs internet; we did not run it on 20 Nov, because both were already installed:
 
 ```powershell
-ollama pull bge-m3
+ollama pull qwen3-embedding:4b
 ```
 
 ```powershell
@@ -359,11 +360,14 @@ Our settings below are environment variables, so you never need to edit the code
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | `settings.py` | Where Ollama is. Only 127.0.0.1, localhost or ::1 are accepted. |
 | `CEVA_SERVER_ADDRESS` | `127.0.0.1` | `launch.py` (`ceva-app`, `ceva-topdesk-page`) | Where the page listens. Only for a server: `0.0.0.0`. Any address that is not a loopback address needs `CEVA_APP_PASSWORD`. |
 | `CEVA_APP_PASSWORD` | not set | `launch.py`, `login.py` | The password of the page. Not set on a laptop: no password box. Needed when `CEVA_SERVER_ADDRESS` is not a loopback address. Set it in the platform, never in the repository. |
-| `CEVA_EMBED_MODEL` | `bge-m3` | `settings.py` (meaning model, training) | The Ollama tag of the meaning model. Training accepts only `bge-m3` or `bge-m3:latest`. |
+| `CEVA_EMBED_MODEL` | `qwen3-embedding:4b` | `settings.py` (meaning model, training) | The Ollama tag of the meaning model. Training accepts only Qwen3-Embedding tags (`qwen3-embedding:0.6b`, `:4b`, `:8b`) and `bge-m3` (or `bge-m3:latest`); decision 0012, not measured yet. |
 | `CEVA_DRAFT_MODEL` | `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M` | `settings.py` (the draft, `ceva-check-setup`) | The Ollama tag of the draft model. `ceva-check-setup` prints it and says whether Ollama has it. All our draft results were measured with the default, so please change it only together with us. |
 | `CEVA_DRAFT_BACKEND` | `ollama` | `settings.py` (the draft, `ceva-check-setup`, the benchmark) | Which local server writes the draft: `ollama` (what all our results used) or `vllm` (a local vLLM server, decision 0008, not benchmarked). With `vllm`, `CEVA_DRAFT_MODEL` is a model id of that server (default `Qwen/Qwen3-8B`) and the meaning model still runs in Ollama. |
-| `VLLM_URL` | `http://127.0.0.1:8000` | `settings.py` (the draft) | Where vLLM is, only used with `CEVA_DRAFT_BACKEND=vllm`. Only 127.0.0.1, localhost or ::1 are accepted, like `OLLAMA_URL`. |
-| `CEVA_DRAFT_TIMEOUT` | `180` | `settings.py` (the draft) | Seconds the draft waits for the model (at most 86400). The server's stack file sets 900: on a CPU the first draft also loads the model. |
+| `VLLM_URL` | `http://127.0.0.1:8000` | `settings.py` (the draft) | Where vLLM is, only used with `CEVA_DRAFT_BACKEND=vllm`. Only 127.0.0.1, localhost or ::1 are accepted, like `OLLAMA_URL`, unless `CEVA_VLLM_TRUSTED_HOSTS` names the host. |
+| `CEVA_VLLM_SERVERS` | empty | `settings.py` (the draft) | Only with `CEVA_DRAFT_BACKEND=vllm`: one vLLM server per draft button, as `model@address` pairs separated by commas (decision 0011). Every address must be this laptop or listed in `CEVA_VLLM_TRUSTED_HOSTS`. Empty: the one server `VLLM_URL`. |
+| `CEVA_VLLM_TRUSTED_HOSTS` | empty | `settings.py` (the draft) | Only for the platform (decision 0011): the one plain service name (for example `ceva-vllm`) that `VLLM_URL` may use besides this laptop. No dots, no address; never applies to `OLLAMA_URL`. |
+| `CEVA_DRAFT_TIMEOUT` | `180` | `settings.py` (the draft) | Seconds the draft waits for the model (at most 86400). The stack file does not set it (the GPU service answers well within 180 s); the earlier CPU setup of decision 0010 set 900 because the first draft also loaded the model. |
+| `CEVA_HIDE_EANS` | empty | `settings.py` (the agent card) | Set to `1` to hide every 13-digit number on the agent card ("[13-digit number hidden]"). By default the real EANs are shown, in the email text and in the draft. |
 | `CEVA_TICKETS_FILE` | `<data>\01 Tickets\2026-10-05 Logged tickets 2025-2026 (with Site).xlsx` | `settings.py` (build) | The ticket list export. |
 | `CEVA_TEXT_FILE` | `<data>\02 Request and Action text\2026-10-03 Requests-actions 2025-2026 (anonymized, UTF-8).csv` | `settings.py` (build) | The export with the first email and the trail. |
 | `CEVA_TEST_START` | `2026-07-01` | `settings.py` (build) | The build learns from tickets before this day and tests on the ones from it. A model file trained with another test start is refused. After a new export, train again: an old file with the same test start still loads. |

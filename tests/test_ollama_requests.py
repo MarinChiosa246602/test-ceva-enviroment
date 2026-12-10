@@ -263,7 +263,84 @@ def test_local_ollama_only_refuses_another_computer(monkeypatch, tmp_path):
     assert list(tmp_path.iterdir()) == []  # nothing was made
 
 
-# ================================================================ commands/train.py: bge-m3 only
-def test_the_helper_trains_its_meaning_model_with_bge_m3_only(tmp_path):
-    with pytest.raises(SystemExit, match="bge-m3 only"):
-        train.main(["--embed-model", "made-up-embed", "--sim", str(tmp_path)])
+# ================================================================ commands/train.py: bge-m3 or Qwen3-Embedding
+def test_the_helper_trains_its_meaning_model_with_bge_m3_or_qwen3_embedding_only(tmp_path):
+    for tag in ("made-up-embed", "mxbai-embed-large", "bge-m3:567m", "qwen3-embedding-evil", ""):
+        with pytest.raises(SystemExit, match="bge-m3 or Qwen3-Embedding only"):
+            train.main(["--embed-model", tag, "--sim", str(tmp_path)])
+
+
+@pytest.mark.parametrize(
+    ("tag", "ok"),
+    [
+        ("bge-m3", True),
+        ("bge-m3:latest", True),
+        ("BGE-M3", True),
+        ("qwen3-embedding", True),
+        ("qwen3-embedding:0.6b", True),
+        ("qwen3-embedding:4b", True),
+        ("qwen3-embedding:8b-q8_0", True),
+        ("hf.co/Qwen/Qwen3-Embedding-8B-GGUF:Q8_0", True),
+        ("bge-m3:567m", False),
+        ("qwen3", False),
+        ("qwen3-embedding-evil:4b", False),
+        ("hf.co/evil/Qwen3-Embedding-8B-GGUF", False),
+        ("nomic-embed-text", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_which_meaning_models_may_be_trained(tag, ok):
+    assert settings.embed_model_ok(tag) is ok
+
+
+def test_training_with_qwen3_embedding_gets_past_the_model_check(monkeypatch, tmp_path):
+    """The same run with a Qwen3-Embedding tag is stopped by the next check (this Ollama), not the model."""
+    monkeypatch.setattr(settings, "OLLAMA_URL", "http://10.1.2.3:11434")
+    for tag in ("qwen3-embedding:4b", "qwen3-embedding:0.6b"):
+        with pytest.raises(SystemExit, match="not this laptop"):
+            train.main(["--embed-model", tag, "--sim", str(tmp_path)])
+
+
+# ================================================================ the default meaning model (decision 0012)
+def test_the_default_meaning_model_is_qwen3_embedding_and_bge_m3_stays_known():
+    assert settings.QWEN3_EMBED_MODEL == "qwen3-embedding:4b"
+    assert settings.EMBED_MODEL == settings.QWEN3_EMBED_MODEL  # conftest removed CEVA_EMBED_MODEL
+    assert settings.BGE_M3_EMBED_MODEL == "bge-m3"
+    assert settings.BENCHMARK_EMBED_MODEL == "bge-m3"  # the draft scores were set with it
+    assert settings.embed_model_ok(settings.EMBED_MODEL)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, "qwen3-embedding:4b"),
+        ("", "qwen3-embedding:4b"),  # the message of ceva-train says "leave it empty"
+        ("   ", "qwen3-embedding:4b"),
+        (" qwen3-embedding:8b ", "qwen3-embedding:8b"),
+        ("bge-m3", "bge-m3"),
+    ],
+)
+def test_ceva_embed_model_is_a_setting(tmp_path, value, expected):
+    import os
+    import subprocess
+    import sys
+
+    env = {name: v for name, v in os.environ.items() if not name.startswith("CEVA_")}
+    env.update(CEVA_DATA_DIR=str(tmp_path / "data"), PYTHONDONTWRITEBYTECODE="1")
+    if value is not None:
+        env["CEVA_EMBED_MODEL"] = value
+    done = subprocess.run(  # noqa: S603  (our own interpreter and our own code)
+        [
+            sys.executable,
+            "-c",
+            "from ceva_helper.core import settings\nprint(settings.EMBED_MODEL)",
+        ],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr[-500:]
+    assert done.stdout.strip() == expected

@@ -20,7 +20,12 @@ from ceva_helper.apps import login, sim_api
 from ceva_helper.apps.sim_history import show_history
 from ceva_helper.apps.sim_live import connect_inputs, show_live_results
 from ceva_helper.core.pipeline import WINDOW_DAYS, clean_email, product_codes, run
-from ceva_helper.core.settings import draft_buttons, local_ollama_only
+from ceva_helper.core.settings import (
+    draft_buttons,
+    hide_eans,
+    local_ollama_only,
+    one_model_at_a_time,
+)
 from ceva_helper.draft import draft_ready, first_message, real_first_messages
 
 try:
@@ -99,8 +104,17 @@ if field_model and OLLAMA_NOTE:
 test = inc.dropna(subset=["created"]).sort_values("created")  # every ticket read, oldest first
 
 
+def not_ready_help(label, tag):
+    """Why a draft button is off: its model is not in Ollama, or its vLLM server does not serve it yet."""
+    if one_model_at_a_time():
+        return f"{label} is not installed in Ollama yet (ollama pull {tag})."
+    return f"{label} is not served by vLLM yet ({tag}): its service may still be starting or downloading the model."
+
+
 def hide(text):
-    """Hide every 13-digit number (a raw EAN) in the text."""
+    """The text as it is shown: the real EANs, unless CEVA_HIDE_EANS hides every 13-digit number."""
+    if not hide_eans():
+        return text or ""
     return re.sub(r"(?<!\d)\d{13}(?!\d)", "[13-digit number hidden]", text or "")
 
 
@@ -384,16 +398,16 @@ if page == "TOPdesk view (simulated)":
         for h in r["history"]:
             if h["open_calls"]:
                 notes.append(
-                    f"Product {h['position']} ({h['code']}) is already in an open ticket: {', '.join(h['open_calls'])}"
+                    f"Product {h['position']} ({hide(h['code'])}) is already in an open ticket: {', '.join(h['open_calls'])}"
                 )
             elif h["answered"]:
                 notes.append(
-                    f"Product {h['position']} ({h['code']}) answered on {h['last_date']:%d-%m-%Y} in "
+                    f"Product {h['position']} ({hide(h['code'])}) answered on {h['last_date']:%d-%m-%Y} in "
                     f"{h['last_call']} ({h['last_closure']})"
                 )
             else:
                 notes.append(
-                    f"Product {h['position']} ({h['code']}): no earlier ticket in the last {WINDOW_DAYS} days"
+                    f"Product {h['position']} ({hide(h['code'])}): no earlier ticket in the last {WINDOW_DAYS} days"
                 )
         st.markdown(
             "<div class='td-help'><b>Helper</b><br>"
@@ -447,7 +461,11 @@ if page == "TOPdesk view (simulated)":
                 if len(buttons) > 1
                 else ""
             )
-            + "Only one model sits in memory at a time, so the first draft after a switch is slower."
+            + (
+                "Only one model sits in memory at a time, so the first draft after a switch is slower."
+                if len(buttons) > 1 and one_model_at_a_time()
+                else ""
+            )
         )
         chosen_sub = (
             st.session_state.get(f"Subcategory_{wkey}") or props.get("Subcategory", (None,))[0]
@@ -470,9 +488,7 @@ if page == "TOPdesk view (simulated)":
                         f"Write the draft with {label}",
                         key="btn_" + result_key,
                         disabled=not ready[tag],
-                        help=None
-                        if ready[tag]
-                        else f"{label} is not in Ollama yet: ollama pull {tag}",
+                        help=None if ready[tag] else not_ready_help(label, tag),
                     ):
                         with st.spinner(f"{label} is writing the question..."):
                             try:  # the earlier agent examples are in folder 11 of the data folder
@@ -498,7 +514,7 @@ if page == "TOPdesk view (simulated)":
                             # new draft is shown and not the old edit
                             st.session_state.pop("text_" + result_key, None)
                     if not ready[tag]:
-                        st.caption(f"{label} is not installed in Ollama yet (ollama pull {tag}).")
+                        st.caption(not_ready_help(label, tag))
                     res = st.session_state.get(result_key)
                     if res and res["draft"]:
                         st.text_area(

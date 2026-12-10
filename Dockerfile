@@ -13,16 +13,19 @@
 #   CEVA_OLLAMA_MODEL    optional. One or more Ollama models (comma separated) to fetch and run INSIDE this
 #                        container for the draft message, for example
 #                        hf.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M. Not set: no Ollama is
-#                        started, the page runs on the rules alone.
+#                        started. On the platform the draft comes from the separate vLLM service
+#                        (docker-compose.yml, decision 0011) and this is not set.
 #
 # Try it on your own machine before you deploy:
 #   docker run --rm -p 8501:8501 -e CEVA_SERVER_ADDRESS=0.0.0.0 -e CEVA_APP_PASSWORD=choose-one <image>
 # (the image's own start command is used), then open http://localhost:8501 and log in with that password.
 
-# Stage 1: Ollama, CPU only (the platform has no graphics card). Pinned to one release and checked
+# Stage 1: Ollama, CPU only. This is the way to run a draft model inside this container when no GPU
+# service is there (decisions 0009 and 0010); the platform's GPU runs vLLM as a separate service
+# instead (decision 0011), which does not use this Ollama. Pinned to one release and checked
 # against its sha256 (the digest GitHub shows for that file). Only this stage downloads it, so the
-# 1.7 GB archive is not a layer of the final image. The CUDA and ROCm libraries are cut out: they
-# are the biggest part and are never used without a graphics card.
+# 1.7 GB archive is not a layer of the final image. The CUDA and ROCm libraries are cut out: this
+# container never has a graphics card of its own, so they would never be used.
 FROM python:3.12-slim-bookworm AS ollama
 RUN apt-get update     && apt-get install -y --no-install-recommends zstd     && rm -rf /var/lib/apt/lists/*
 ADD --checksum=sha256:cd138f8e33433ad7d5c227859e7dc04f6333e69fb1ad1729da5d972602064d7b     https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-linux-amd64.tar.zst /tmp/ollama.tar.zst

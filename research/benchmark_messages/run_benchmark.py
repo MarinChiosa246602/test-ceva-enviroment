@@ -40,10 +40,10 @@ import pandas as pd
 from benchmark_checks import chrf, rouge_l
 from ceva_helper import draft as d
 from ceva_helper.core.settings import (
+    BENCHMARK_EMBED_MODEL,
     DATA_DIR,
     DEFAULT_DRAFT_MODEL,
     DEFAULT_VLLM_DRAFT_MODEL,
-    EMBED_MODEL,
     FIRST_MESSAGE_FILE,
     MINISTRAL_8B_DRAFT_MODEL,
     OLLAMA_URL,
@@ -341,8 +341,12 @@ def main(argv=None, draft_fn=None, embed_fn=None, judge_call=None):
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument(
         "--embed",
-        default=EMBED_MODEL,
-        help="embedding model in Ollama (default settings.EMBED_MODEL)",
+        default=BENCHMARK_EMBED_MODEL,
+        help=(
+            "embedding model in Ollama for the 'close in meaning' scores (default settings."
+            "BENCHMARK_EMBED_MODEL, bge-m3: the scores and their bars were set with it, so it is "
+            "not the field helper's meaning model)"
+        ),
     )
     ap.add_argument(
         "--judge", default="llama3.1:8b", help="judge model in Ollama (never a contestant)"

@@ -38,3 +38,5 @@ The helper only talks to a model server on 127.0.0.1, localhost or ::1, so the t
 ## Update: the models
 
 The model of point 4 (Qwen3-8B) is replaced by Ministral 3 8B and 14B, one draft button each: see [decision 0010](0010-two-draft-buttons-ministral-8b-and-14b.md). Everything else of this decision stands.
+
+On the platform the draft now comes from a separate vLLM service on a GPU: see [decision 0011](0011-vllm-as-a-separate-service-on-the-platform.md). The Ollama of this decision stays in the image for a stack without that service; it is off unless `CEVA_OLLAMA_MODEL` is set.
