@@ -2,7 +2,7 @@
 
 Two readers of the same first email:
   words    the words model (words_toolkit.py): TF-IDF over the words + calibrated logistic regression.
-  meaning  bge-m3, a multilingual sentence model running locally in Ollama, turns the email into 1,024 numbers
+  meaning  an embedding model running locally in Ollama (Qwen3-Embedding, bge-m3 before decision 0012) turns the email into numbers
            (an embedding); the SAME calibrated logistic regression is then learned on those numbers
            (fit_vectors / predict_vectors). Dutch and English, and different wordings of one request, land close.
   ensemble the calibrated chances of both readers, averaged class by class (predict_ensemble), then one 97% line

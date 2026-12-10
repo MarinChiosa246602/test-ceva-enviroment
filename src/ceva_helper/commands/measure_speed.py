@@ -9,7 +9,7 @@ Run it in the code folder (the one with pyproject.toml), in a plain PowerShell w
 What it times, per ticket (median and the slowest 5 percent):
   A. the fixed rules: clean the email, read the form, propose the five fields, checks
   B. the two field models (only with --with-models): the meaning model's call to Ollama
-     (bge-m3) and the rest (words model, averaging, decision)
+     (the embedding model) and the rest (words model, averaging, decision)
   C. the draft message (only with --draft N: N drafts after one extra first draft): one call to the local
      draft model in Ollama plus the safety check. Like the app, it adds up to 3 agent examples from
      folder 11 when that folder is there (--no-examples leaves them out)
@@ -35,7 +35,14 @@ import urllib.request
 import numpy as np
 
 from ceva_helper.core import pipeline
-from ceva_helper.core.settings import DRAFT_BACKEND, OLLAMA_URL, SIM_DIR, VLLM_URL
+from ceva_helper.core.settings import (
+    DRAFT_BACKEND,
+    OLLAMA_URL,
+    SIM_DIR,
+    VLLM_SERVERS,
+    VLLM_TRUSTED_HOSTS,
+    VLLM_URL,
+)
 from ceva_helper.topdesk import readonly_test as td
 from ceva_helper.topdesk.fake_server import make_incidents
 
@@ -150,10 +157,14 @@ def stay_local():
     """Stop when OLLAMA_URL (or VLLM_URL, when vLLM writes the drafts) is another computer, and make the calls skip the proxy."""
     checks = [("OLLAMA_URL", td.OLLAMA_URL, "http://127.0.0.1:11434")]
     if DRAFT_BACKEND == "vllm":
-        checks.append(("VLLM_URL", VLLM_URL, "http://127.0.0.1:8000"))
+        checks += [
+            ("CEVA_VLLM_SERVERS" if VLLM_SERVERS else "VLLM_URL", address, "http://127.0.0.1:8000")
+            for address in [a for _m, a in VLLM_SERVERS] or [VLLM_URL]
+        ]
     for name, url, example in checks:
         host = urllib.parse.urlsplit(url).hostname or ""
-        if host not in td.LOCAL_HOSTS:
+        trusted = VLLM_TRUSTED_HOSTS if name != "OLLAMA_URL" else ()
+        if host not in td.LOCAL_HOSTS and host not in trusted:
             raise SystemExit(
                 f"{name} is {url}, which is not this laptop. Set it to {example} (or remove it): "
                 "the speed test only calls the local model servers on this laptop."
@@ -228,7 +239,9 @@ def main(argv=None):
 
                 model.embed_fn = timed
                 s = time.perf_counter()
-                pipeline.run(tickets[0], lookups, {}, zero_code, field_model=model)  # loads bge-m3
+                pipeline.run(
+                    tickets[0], lookups, {}, zero_code, field_model=model
+                )  # loads the embedding model
                 first_embed = time.perf_counter() - s
                 embed_times.clear()
             for t in tickets:
@@ -273,7 +286,7 @@ def main(argv=None):
     if model_total:
         rows.append(("B. rules + both field models, all together", stats(model_total)))
         if embed_times:
-            rows.append(("   of which: meaning model call to Ollama (bge-m3)", stats(embed_times)))
+            rows.append(("   of which: meaning model call to Ollama", stats(embed_times)))
     if draft_times:
         rows.append(("C. draft message (one local model call + safety check)", stats(draft_times)))
     for name, st in rows:
@@ -285,7 +298,9 @@ def main(argv=None):
             f"Loading the field model file: {ms(load_time)} (once, when the tool starts). {describe}"
         )
     if first_embed is not None:
-        print(f"First ticket with the meaning model (includes loading bge-m3): {ms(first_embed)}")
+        print(
+            f"First ticket with the meaning model (includes loading the embedding model): {ms(first_embed)}"
+        )
     if first_draft is not None:
         print(f"First draft (includes loading the draft model): {ms(first_draft)}")
     if draft_times:

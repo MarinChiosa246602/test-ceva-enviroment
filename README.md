@@ -95,7 +95,7 @@ Every field score below compares the helper's proposal with the value the agent 
 
 How to read the table:
 
-- For Category and Subcategory, "the helper" is our rule plus two models (a words model and the meaning model bge-m3) that check each other. Call Type, Operator Group and Supplier come from rules only.
+- For Category and Subcategory, "the helper" is our rule plus two models (a words model and the meaning model, Qwen3-Embedding since [decision 0012](docs/decisions/0012-qwen3-embedding-replaces-bge-m3-as-the-meaning-model.md); the measured results below are bge-m3's) that check each other. Call Type, Operator Group and Supplier come from rules only.
 - When the helper does fill a field, it matches the agent's value on 93.1% (Supplier) to 97.0% (Category) of those tickets.
 - The wrong shares of the three rule fields are worked out as filled minus right, so each one can be 0.1 off.
 - The draft numbers are a best case: every contestant got the agent's saved Subcategory. The right question is a keyword check that we have not yet checked by hand, and on 200 tickets one share has a margin of about 7 points. The four bars are in [Benchmark 2](#the-four-bars-set-on-8-nov-before-any-real-run).
@@ -147,14 +147,14 @@ uv run ceva-app
 
 Ollama is optional. Everything above works without it. With it:
 
-- `ceva-train` without `--words-only` also trains the meaning model (bge-m3);
+- `ceva-train` without `--words-only` also trains the meaning model (Qwen3-Embedding 4B by default; bge-m3 with `CEVA_EMBED_MODEL=bge-m3`);
 - the "Write the draft" button on the agent card works (Ministral 3 14B).
 
 Install Ollama for Windows from ollama.com. Then set `OLLAMA_NO_CLOUD=1` as a user environment variable, so its cloud features stay off, as on our test laptop. Quit Ollama from the tray and start it again, then pull the two models. All the Ollama settings we use are in [Ollama settings](docs/handover/2_Environment_and_requirements.md#ollama-settings).
 
 ```powershell
 [Environment]::SetEnvironmentVariable("OLLAMA_NO_CLOUD", "1", "User")
-ollama pull bge-m3
+ollama pull qwen3-embedding:4b
 ollama pull hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M
 ```
 
@@ -184,7 +184,7 @@ The helper only talks to an Ollama on this laptop (127.0.0.1, localhost or ::1),
 
 1. **The rule.** `propose_fields()` reads the Type line of the bol form and looks it up in the rules learned by `ceva-build`. A rule is kept when at least 60% of at least 5 earlier tickets agree.
 2. **The words model** (`fields/words_toolkit.py`). TF-IDF word scores of the email, then a calibrated logistic regression.
-3. **The meaning model** (`fields/ensemble.py`). bge-m3, local in Ollama, turns the email into a vector, and a calibrated logistic regression learns from it.
+3. **The meaning model** (`fields/ensemble.py`). Qwen3-Embedding 4B (bge-m3 until 10 Dec 2026), local in Ollama, turns the email into a vector, and a calibrated logistic regression learns from it.
 4. **The ensemble.** The two models are calibrated (when they say 90% sure, they are right about 90% of the time), so we average their chances.
 5. **The 97% line.** On held-out validation tickets we pick the lowest confidence at which at least 97% of the filled values were right. Below it the field stays empty.
 6. **Check each other** (`check_each_other()` in `fields/field_model.py`):
@@ -250,7 +250,7 @@ Because the line comes from validation, the test shows whether it holds. On the 
 
 **The words model.** TF-IDF on words and word pairs, then a balanced logistic regression whose chances are calibrated (scikit-learn, the learning tickets split in 3 parts), so that "80% sure" is right about 80 times in 100. One model picks the Category, then a model for that Category picks the Subcategory. The Subcategory chance is multiplied by the Category chance, because the Subcategory can only be right if the Category above it is. The toolkit is explained in [docs/team/words_toolkit.md](docs/team/words_toolkit.md).
 
-**The meaning model.** bge-m3, a multilingual sentence model, turns the subject and body (cut at 2,000 characters) into 1,024 numbers. It runs in Ollama on the same laptop. The same calibrated logistic regression then learns Category and Subcategory from those numbers. bge-m3 itself is pretrained and we did not change it; only the regression learned from CEVA's tickets.
+**The meaning model.** Qwen3-Embedding 4B, a multilingual embedding model, turns the subject and body (cut at 2,000 characters) into 2,560 numbers. It runs in Ollama on the same laptop. The same calibrated logistic regression then learns Category and Subcategory from those numbers. The model itself is pretrained and we did not change it; only the regression learned from CEVA's tickets. Until 10 Dec 2026 this was bge-m3 (1,024 numbers), and every score and timing in this README was measured with bge-m3: they have to be measured again after `ceva-train` with the new model ([decision 0012](docs/decisions/0012-qwen3-embedding-replaces-bge-m3-as-the-meaning-model.md)).
 
 Both models also read five extra words that our engine takes from the email: the Type text, the template it recognised, LVB or Own, the kind of email and the site (`our_words()` in [src/ceva_helper/fields/field_model.py](src/ceva_helper/fields/field_model.py)). In the tables below this is called "C".
 
@@ -446,7 +446,7 @@ uv run python research/embed_vs_words.py --data raw --with-our-words --ensemble
 | Command | What it gives | Time |
 |---|---|---|
 | `uv run ceva-build` | the simulated TOPdesk and the rules; prints the five fields with the rules alone on 5,189 tickets | 27 s on 8 Nov (the same build before the move to `src/ceva_helper`) |
-| `uv run ceva-train` | trains the words and the meaning model (Ollama open with bge-m3) and prints rules alone, B with C and B with the ensemble; `--words-only` needs no Ollama | about 20 minutes the first time for the embeddings (laptop GPU), then about 1 minute (55 s on 8 Nov) |
+| `uv run ceva-train` | trains the words and the meaning model (Ollama open with the embedding model) and prints rules alone, B with C and B with the ensemble; `--words-only` needs no Ollama | about 20 minutes the first time for the embeddings (laptop GPU), then about 1 minute (55 s on 8 Nov) |
 | [research/compare_rules_vs_words.py](research/compare_rules_vs_words.py) | the 20 Oct exam: rules, words model, A, B and C | not recorded |
 | [research/embed_vs_words.py](research/embed_vs_words.py) | the 8 Nov exam with the meaning model and the ensemble (Ollama open) | about 20 minutes the first time, 65 s on 8 Nov from the vector cache |
 
@@ -1066,11 +1066,14 @@ The helper reads its settings from environment variables, never from the code. I
 | `CEVA_TEXT_FILE` | the Request and Action file in `02 Request and Action text` | The email text that `ceva-build` reads. |
 | `CEVA_TEST_START` | `2026-07-01` | Tickets from this date are the test tickets; the helper learns only from earlier ones. |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | The local Ollama: 127.0.0.1, localhost or ::1 only. With any other host nothing is sent to Ollama: the commands that need it stop, and the agent card runs without the meaning model and the draft. |
-| `CEVA_EMBED_MODEL` | `bge-m3` | The meaning model in Ollama. `ceva-train` accepts only `bge-m3` (or `bge-m3:latest`), unless `--words-only`. |
+| `CEVA_EMBED_MODEL` | `qwen3-embedding:4b` | The meaning model in Ollama ([decision 0012](docs/decisions/0012-qwen3-embedding-replaces-bge-m3-as-the-meaning-model.md)). `ceva-train` accepts Qwen3-Embedding (`:0.6b`, `:4b`, `:8b`) and `bge-m3`, unless `--words-only`. Not measured yet: after training with it, the file has to be scored. The draft benchmark keeps using bge-m3. |
 | `CEVA_DRAFT_MODEL` | `hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M` (with `CEVA_DRAFT_BACKEND=vllm`: `Qwen/Qwen3-8B`) | The draft model ([decision 0006](docs/decisions/0006-draft-model-setting-and-llm-changes.md)): an Ollama tag, or a model id of your vLLM server. |
 | `CEVA_DRAFT_BACKEND` | `ollama` | Which local server writes the draft: `ollama` or `vllm` ([decision 0008](docs/decisions/0008-draft-on-a-local-vllm-server.md)). Not benchmarked: the default stays Ollama. |
-| `VLLM_URL` | `http://127.0.0.1:8000` | The local vLLM server, used only with `CEVA_DRAFT_BACKEND=vllm`: 127.0.0.1, localhost or ::1 only, like `OLLAMA_URL`. |
+| `VLLM_URL` | `http://127.0.0.1:8000` | The local vLLM server, used only with `CEVA_DRAFT_BACKEND=vllm`: 127.0.0.1, localhost or ::1 only, like `OLLAMA_URL`, unless `CEVA_VLLM_TRUSTED_HOSTS` names its host. |
+| `CEVA_VLLM_SERVERS` | empty | Only with `CEVA_DRAFT_BACKEND=vllm`: one vLLM server per draft button, as `model@address` pairs separated by commas, for example `mistralai/Ministral-3-8B-Instruct-2512@http://ceva-vllm-8b:8000,mistralai/Ministral-3-14B-Instruct-2512@http://ceva-vllm-14b:8000` ([decision 0011](docs/decisions/0011-vllm-as-a-separate-service-on-the-platform.md)). Every address must be this laptop or listed in `CEVA_VLLM_TRUSTED_HOSTS`. Empty: the one server `VLLM_URL`. |
+| `CEVA_VLLM_TRUSTED_HOSTS` | empty | Only for the platform (decision 0011): the one plain service name (for example `ceva-vllm`, no dots, no address) that `VLLM_URL` may use besides this laptop. Never applies to `OLLAMA_URL`. |
 | `CEVA_DRAFT_TIMEOUT` | `180` | Seconds the draft waits for the model (at most 86400). A CPU server needs more: the first draft also loads the model. |
+| `CEVA_HIDE_EANS` | empty | Set to `1` to show every 13-digit number (an EAN) on the agent card as "[13-digit number hidden]", for a screenshot. By default the real numbers are shown, because the agent copies the draft to the warehouse colleague. |
 | `CEVA_TEXT_MODE` | `export` | `export` for the anonymised export text, `live` for TOPdesk text. Building and training refuse `live`. The TOPdesk tools ignore it: use `--text-mode` (or the switch on the page). |
 | `CEVA_RULES_FILE` | the packaged `learned_rules.json` | Another rules file for the TOPdesk tools. `ceva-topdesk-test` and the TOPdesk page use it only when the data folder holds no `10 Simulated TOPdesk (Plan B)/helper_store.sqlite`; `ceva-fake-topdesk` always takes its labels from it. |
 | `CEVA_SUPPLIER_FILE` | not set | A supplier list file (xlsx or csv) instead of `lists/suppliers.py`. |

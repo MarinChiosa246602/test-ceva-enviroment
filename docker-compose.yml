@@ -14,17 +14,25 @@
 # owner), and listens inside the container on 8501. It is plain HTTP unless the platform puts
 # HTTPS in front of it.
 #
-# THE DRAFT MODELS (decisions 0009 and 0010). Ollama runs inside this same container, on 127.0.0.1 only, so the
-# ticket text never leaves the container (the helper refuses any other address). It runs on the CPU:
-# the platform has no graphics card. The two models (Ministral 3 8B and 14B, about 14 GB together) are
-# fetched on the first start into the ceva-models volume, in the background, the 8B first: the page
-# is up at once, and each draft button works when its model is there. Check the progress in the container: cat /tmp/ollama-pull.log
-# To switch the draft off again, remove CEVA_OLLAMA_MODEL and CEVA_DRAFT_MODEL (the page then runs on
-# the rules alone, as before). The meaning model (bge-m3) is not part of this: still the rules alone.
+# THE DRAFT MODELS (decision 0011). vLLM runs as two services of its own, one per draft button:
+# ceva-vllm-8b (Ministral 3 8B) and ceva-vllm-14b (Ministral 3 14B), on GPU servers that the platform
+# picks for them (BUAS_GPU_MEMORY is the size of the slice of a card each one gets; vLLM sees that
+# slice as the whole card, so --gpu-memory-utilization 0.9 is right). They have no published port: the
+# page reaches them at http://ceva-vllm-8b:8000 and http://ceva-vllm-14b:8000 and nothing outside the
+# platform can. The first start downloads each model into the ceva-hf-cache volume, so give them a few
+# minutes; "nvidia-smi" in a service shows its slice. A draft button is off until its service serves
+# its model. Not run yet: the two slice sizes below are estimates (the weights are FP8, about 9 GB and
+# 16 GB, plus room for the context), confirm them with the platform owner.
+# The page only talks to a model server on this laptop (127.0.0.1) unless the service names are listed
+# in CEVA_VLLM_TRUSTED_HOSTS: that is what makes the two services allowed, and only for the draft.
+# Decision 0011 must be accepted by the team (and CEVA told) before this file is deployed.
+# Ollama in the app container (decisions 0009 and 0010, on the CPU) still exists in the image: set
+# CEVA_OLLAMA_MODEL to switch it on again and remove the vLLM lines.
 #
-# DO NOT DEPLOY THIS FILE WITH THE OLD IMAGE TAG. The start command below (docker/start.sh) and
-# Ollama exist only in images built after decision 0009 was merged. After the merge, the "Build
-# Image" workflow builds one: put the commit hash of that build in the image tag, then redeploy.
+# DO NOT DEPLOY THIS FILE WITH THE OLD IMAGE TAG. The vLLM backend, CEVA_VLLM_TRUSTED_HOSTS and the
+# start command below (docker/start.sh) exist only in images built after decisions 0008 to 0011
+# were merged. After the merge, the "Build Image" workflow builds one: put the commit hash of that
+# build in the image tag, then redeploy.
 #
 # Edit this file and redeploy the stack. Do not change the running container (Duplicate/Edit):
 # Swarm manages the service and would undo it.
@@ -38,28 +46,41 @@ services:
       # "Only inside this container" (127.0.0.1) would make the page unreachable on the platform.
       CEVA_SERVER_ADDRESS: 0.0.0.0
       CEVA_APP_PASSWORD: ${CEVA_APP_PASSWORD:?Set CEVA_APP_PASSWORD in the stack environment variables in Portainer}
-      # The draft models (decision 0010): Ministral 3 8B and 14B, 4-bit, one button each on the agent
-      # card. Comma separated, fetched one after the other. The page asks for these two tags by itself
-      # (settings.py, DRAFT_BUTTON_MODELS), so there is no CEVA_DRAFT_MODEL here.
-      # A draft on a CPU can take minutes, and the first one also loads the model: wait up to 15 minutes.
-      CEVA_DRAFT_TIMEOUT: "900"
-      CEVA_OLLAMA_MODEL: hf.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M,hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M
+      # The draft models (decision 0011): one vLLM service per button, as model@address pairs.
+      CEVA_DRAFT_BACKEND: vllm
+      CEVA_VLLM_SERVERS: mistralai/Ministral-3-8B-Instruct-2512@http://ceva-vllm-8b:8000,mistralai/Ministral-3-14B-Instruct-2512@http://ceva-vllm-14b:8000
+      # the model of everything outside the two buttons (the TOPdesk page, the speed test, the set-up check)
+      CEVA_DRAFT_MODEL: mistralai/Ministral-3-14B-Instruct-2512
+      # The host names the vLLM addresses may use besides this laptop (only for the draft model servers).
+      CEVA_VLLM_TRUSTED_HOSTS: ceva-vllm-8b,ceva-vllm-14b
     ports:
       - "32030:8501"
     volumes:
       # field_model.joblib of ceva-train goes in "10 Simulated TOPdesk (Plan B)" of this volume,
       # read-only for the page. Without it the page uses the rules alone and says so.
       - ceva-data:/data:ro
-      # the Ollama model files: without this volume the model is fetched again at every start
-      - ceva-models:/models
-    # One model sits in memory at a time: the 14B needs about 10 to 12 GB, the 8B about 6 to 8 GB. The limit keeps it from taking more of the shared
-    # platform. No CPU limit on purpose: the model server picks its threads from the cores it sees, and
-    # a CPU quota below that would make it slower, not faster. Change it only after measuring.
-    deploy:
-      resources:
-        limits:
-          memory: 16G
+
+  ceva-vllm-8b:
+    image: vllm/vllm-openai:v0.34.0
+    command: ["--model", "mistralai/Ministral-3-8B-Instruct-2512", "--tokenizer-mode", "mistral", "--config-format", "mistral", "--load-format", "mistral", "--max-model-len", "8192", "--gpu-memory-utilization", "0.9"]
+    environment:
+      # a 16 GB slice of a card (estimate: about 9 GB of weights plus the context); the platform picks the GPU server
+      BUAS_GPU_MEMORY: "16384"
+    volumes:
+      # the downloaded models of both services: without this volume they are fetched again at every start
+      - ceva-hf-cache:/root/.cache/huggingface
+    # No "ports": only the services of this stack can reach it (the page, at http://ceva-vllm-8b:8000).
+
+  ceva-vllm-14b:
+    image: vllm/vllm-openai:v0.34.0
+    command: ["--model", "mistralai/Ministral-3-14B-Instruct-2512", "--tokenizer-mode", "mistral", "--config-format", "mistral", "--load-format", "mistral", "--max-model-len", "8192", "--gpu-memory-utilization", "0.9"]
+    environment:
+      # a 24 GB slice of a card (estimate: about 16 GB of weights plus the context)
+      BUAS_GPU_MEMORY: "24576"
+    volumes:
+      - ceva-hf-cache:/root/.cache/huggingface
+    # No "ports": only the services of this stack can reach it (the page, at http://ceva-vllm-14b:8000).
 
 volumes:
   ceva-data:
-  ceva-models:
+  ceva-hf-cache:

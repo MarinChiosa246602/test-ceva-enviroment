@@ -745,3 +745,26 @@ def test_the_benchmark_stops_when_vllm_is_on_another_computer(monkeypatch):
         SystemExit, match="VLLM_URL is http://10.1.2.3:8000, which is not this laptop"
     ):
         run_benchmark.main(["--contestants", "rules"])
+
+
+def test_the_benchmark_keeps_scoring_meaning_with_bge_m3(tmp_path):
+    """Decision 0012 changed the field helper's meaning model; the draft scores were set with bge-m3."""
+    out = tmp_path / "out"
+    run_benchmark.main(
+        [
+            "--data",
+            str(MADE_UP),
+            "--contestants",
+            "rules",
+            "--out",
+            str(out),
+            "--results-dir",
+            str(tmp_path),
+            "--judge-sample",
+            "0",
+        ],
+        draft_fn=fake_draft,
+        embed_fn=fake_embed,
+        judge_call=fake_judge,
+    )
+    assert [f.name for f in out.rglob("embeddings_*.npz")] == ["embeddings_bge_m3.npz"]

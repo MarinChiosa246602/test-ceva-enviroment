@@ -9,7 +9,7 @@ It reads the simulated TOPdesk (folder 10, read-only), learns ONLY from tickets 
 current label lists) to the day before the replay period, and then scores the helper on the replay tickets it never
 saw: our rules alone, our rules + the words model (B with C), and our rules + the ensemble of the words model and
 the meaning model. The numbers should equal the rows of our two comparison scripts (not in this package), run on the same data.
-The meaning model needs Ollama with the embedding model pulled (settings.EMBED_MODEL, default bge-m3). The vectors
+The meaning model needs Ollama with the embedding model pulled (settings.EMBED_MODEL, default qwen3-embedding:4b). The vectors
 are cached per ticket in folder 10 (embeddings_<model>_c.npz): the first run embeds every email (about 20 minutes
 on a laptop GPU), later runs take about a minute.
 Saves field_model.joblib in folder 10 (local and git-ignored: the models are learned from ticket text).
@@ -34,7 +34,7 @@ from ceva_helper.core.pipeline import (
     read_form,
     require_export_mode,
 )
-from ceva_helper.core.settings import EMBED_MODEL, SIM_DIR, local_ollama_only
+from ceva_helper.core.settings import EMBED_MODEL, SIM_DIR, embed_model_ok, local_ollama_only
 from ceva_helper.fields import ensemble as ens
 from ceva_helper.fields.field_model import (
     CAT,
@@ -165,14 +165,16 @@ def main(argv=None):
     # The models learn from the export text, so training refuses to start in live text mode.
     require_export_mode("ceva-train")
     if not a.words_only:
-        # The helper embeds with the 8 Nov settings only (no prefix, 2,000 characters, num_ctx 2048).
-        # Our comparison script can test other meaning models with other settings, but those are not wired
-        # into the helper yet, so the helper trains with bge-m3 only.
-        if a.embed_model not in ("bge-m3", "bge-m3:latest"):
+        # The helper embeds with the 8 Nov settings only (no prefix, 2,000 characters, num_ctx 2048), the
+        # same way when it trains and when the page embeds a ticket. Our comparison script can test other
+        # meaning models with other settings, but those are not wired into the helper yet, so the helper
+        # trains with bge-m3 or with Qwen3-Embedding (decision 0012; it needs no prefix for this use).
+        if not embed_model_ok(a.embed_model):
             sys.exit(
-                f"The helper trains its meaning model with bge-m3 only, not {a.embed_model}: the "
-                "settings of other meaning models are not wired into the helper yet. Leave "
-                "CEVA_EMBED_MODEL empty (or bge-m3), or train with --words-only."
+                f"The helper trains its meaning model with bge-m3 or Qwen3-Embedding only, not "
+                f"{a.embed_model}: the settings of other meaning models are not wired into the helper "
+                "yet. Leave CEVA_EMBED_MODEL empty (qwen3-embedding:4b), set it to another Qwen3-Embedding "
+                "size (:0.6b, :8b) or to bge-m3, or train with --words-only."
             )
         local_ollama_only()  # the email text goes to Ollama: only on this laptop, never through a proxy
     sim = Path(a.sim)

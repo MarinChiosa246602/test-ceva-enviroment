@@ -12,14 +12,15 @@ THE SAME EXAM AS compare_rules_vs_words.py
 
 THE MODELS (shared with the helper through ceva_helper.fields.ensemble, so the helper and the exam agree)
   words      Marin's model; with --with-our-words it also gets our engine's five words (C), as in the helper.
-  meaning    any embedding model pulled in the local Ollama (default bge-m3); the text is the subject + the
+  meaning    any embedding model pulled in the local Ollama (default settings.EMBED_MODEL, Qwen3-Embedding); the text is the subject + the
              cleaned body of the first email cut at 2,000 characters, plus our five words with --with-our-words.
              Nothing leaves the laptop. Vectors are cached per ticket in the data folder (git-ignored).
   ensemble   the two models' chances averaged (--ensemble), with their own 97% line.
   B          our rule and a model check each other (the helper's combination), for every model above.
 
 RUN (from the top folder of the repository; Ollama must be running)
-  uv run python research/embed_vs_words.py --data raw --model bge-m3 --with-our-words --ensemble
+  uv run python research/embed_vs_words.py --data raw --model bge-m3 --with-our-words --ensemble   (the old model)
+  uv run python research/embed_vs_words.py --data raw --model qwen3-embedding:4b --with-our-words --ensemble
   uv run python research/embed_vs_words.py --data <made-up parquet> --min-support 5 --min-sub-train 5 --sub-min-support 3
 The three --min-* options exist ONLY for the made-up test (tiny data); never change them on real data.
 
@@ -38,7 +39,7 @@ from sklearn.metrics import f1_score
 
 # the fair-test helpers (load, rules, score, check_each_other): the file next to this one in research/
 import compare_rules_vs_words as cmp
-from ceva_helper.core.settings import DATA_DIR
+from ceva_helper.core.settings import DATA_DIR, EMBED_MODEL
 from ceva_helper.fields import ensemble as ens
 
 HERE = Path(__file__).parent
@@ -68,7 +69,7 @@ def main():
     cmp.require_export_mode("embed_vs_words.py")
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="raw", help="raw | clean | <parquet file>")
-    ap.add_argument("--model", default="bge-m3", help="embedding model name in Ollama")
+    ap.add_argument("--model", default=EMBED_MODEL, help="embedding model name in Ollama")
     ap.add_argument("--no-words", action="store_true", help="skip Marin's words model (faster)")
     ap.add_argument(
         "--with-our-words",

@@ -165,7 +165,7 @@ For these two fields the helper has three sources:
 |---|---|---|---|
 | The rule | the Type verzoek line | a table learned from earlier tickets (60% of at least 5) | Python, no model |
 | The words model | the email body, plus marker words read from it (three of the toolkit's own and our five) | TF-IDF (counts of words and word pairs) and a calibrated logistic regression | scikit-learn, inside the Python program (`src\ceva_helper\fields\words_toolkit.py`) |
-| The meaning model | subject and body cut at 2,000 characters, plus our five words | bge-m3 turns the text into 1,024 numbers that capture the meaning (Dutch and English); a calibrated logistic regression learns from them | bge-m3 in Ollama on 127.0.0.1; the regression in scikit-learn (`src\ceva_helper\fields\ensemble.py`) |
+| The meaning model | subject and body cut at 2,000 characters, plus our five words | Qwen3-Embedding (4B: 2,560 numbers; bge-m3 until 10 Dec 2026) turns the text into numbers that capture the meaning (Dutch and English); a calibrated logistic regression learns from them | the embedding model in Ollama on 127.0.0.1; the regression in scikit-learn (`src\ceva_helper\fields\ensemble.py`) |
 
 By "our five words" we mean the Type text, the template, LVB or Own, the kind of email and the site. All five are read from the email, never from a saved label (`our_words()` in `src\ceva_helper\fields\field_model.py`). "Calibrated" means that the chances are corrected on tickets the model did not learn from, so that "90% sure" should mean right about 9 times out of 10.
 
@@ -257,7 +257,7 @@ The draft still has limits today:
 | When | What runs | Reads | Writes |
 |---|---|---|---|
 | Once per export | `ceva-build` | the ticket list (folder 01) and the Request and Action text (folder 02) | folder 10: `simulated_topdesk.sqlite` (one row per ticket, like TOPdesk) and `helper_store.sqlite` (the rules, the product lines for the history, the scores) |
-| After the build | `ceva-train` | folder 10 (read-only); Ollama with bge-m3, unless `--words-only` | folder 10: `field_model.joblib` (the two models and their cut-offs) and a cache of the bge-m3 vectors (`embeddings_bge_m3_c.npz`) |
+| After the build | `ceva-train` | folder 10 (read-only); Ollama with the embedding model, unless `--words-only` | folder 10: `field_model.joblib` (the two models and their cut-offs) and a cache of the vectors (`embeddings_qwen3_embedding_4b_c.npz`; `embeddings_bge_m3_c.npz` for the old model) |
 | When needed | `ceva-export-rules` | `helper_store.sqlite` (read-only) | `src\ceva_helper\core\rules\learned_rules.json`: the three rule tables (the Type texts and site spellings from emails, each with its label) and three build settings, among them the zero code. No ticket text, no person, seller, supplier or product numbers. With it the read-only TOPdesk test runs without a data folder |
 | Per ticket | `pipeline.run()`, with the field models when trained | the first email; folder 10 | nothing on disk |
 | Per ticket, on click | `draft.first_message()` | the cleaned email; folder 11 examples; Ollama | nothing on disk |
@@ -292,7 +292,7 @@ This is a page in the browser (`src\ceva_helper\apps\agent_card.py`). It reads t
 - "Results on unseen tickets" reads tickets through the TOPdesk API (GET requests only, in memory, no local data), runs the rules on them and shows micro F1, coverage and per-class precision, recall and F1. It needs no data folder: fill in the API address, login and token in the sidebar.
 - "Evaluation history and monitoring" is the dashboard of `research/evaluation/eval_dashboard.py` inside the same app, on the tickets read through the TOPdesk API (the same read as the Results page, kept in memory): every full week is one run scored with the rules, with micro F1 and coverage per week, per-class scores, and the weekly monitoring of the Category mix and volume (the first half of the weeks is the reference). Nothing is saved, and no made-up or recorded history is shown.
 
-With the checkbox "Show what the agent really chose" you see the saved value next to each proposal. In the email text on screen, every 13-digit number is shown as "[13-digit number hidden]".
+With the checkbox "Show what the agent really chose" you see the saved value next to each proposal. The agent card shows the real 13-digit numbers (EANs), in the email text and in the draft message to the warehouse colleague, because the agent copies that message and the colleague needs them. Set `CEVA_HIDE_EANS=1` to show every 13-digit number as "[13-digit number hidden]" again, for a screenshot or a shared screen.
 
 ### The read-only TOPdesk test (`ceva-topdesk-test`)
 
@@ -329,13 +329,13 @@ A few words we use in these documents, and what we mean by them:
 | Words model | TF-IDF plus a calibrated logistic regression, for Category and Subcategory |
 | TF-IDF | A table with one column per word and word pair; a word weighs more when it is frequent in this email and rare in others |
 | Calibration | Correcting the chances on unseen tickets, so "90% sure" should mean right about 9 times out of 10 |
-| Meaning model, embedding | bge-m3 turns a text into 1,024 numbers; texts with the same meaning get similar numbers, also across Dutch and English |
+| Meaning model, embedding | Qwen3-Embedding (bge-m3 before 10 Dec 2026) turns a text into numbers; texts with the same meaning get similar numbers, also across Dutch and English |
 | Ensemble | The average of the words model's and the meaning model's chances |
 | Cut-off | The "how sure" value above which the models fill a field; set so that at least 97% were right on the validation tickets |
 | Validation tickets | The newest 5,857 learning tickets (up to 30 Jun 2026), used only to set the cut-offs |
 | Test tickets | Tickets created from the test start (1 Jul 2026), never used for learning |
 | B with C | Names our commands print. B: the rule and the models check each other. C: the models also read our five words |
 | Marker | A placeholder such as `<<COUNT_D>>` that hides a value from the draft model |
-| Ollama | A program that runs bge-m3 and the draft model on the same computer, at 127.0.0.1 |
+| Ollama | A program that runs the embedding model and the draft model on the same computer, at 127.0.0.1 |
 | Export mode, live mode | Which text the helper gets: CEVA's anonymised export (default) or text as it sits in TOPdesk |
 | Made-up data | Tickets invented by `ceva-made-up-data`, to try the helper without CEVA data |

@@ -4,7 +4,7 @@ Three sources decide the Category and the Subcategory:
   our rule        the "Type verzoek" line looked up in a table learned from old tickets (pipeline.propose_fields)
   the words model the words toolkit (words_toolkit.py): TF-IDF word scores + calibrated
                   logistic regression, one model for the Category and one per Category for the Subcategory
-  the meaning model (ensemble.py): bge-m3 turns the email into 1,024 numbers, the same logistic regression is
+  the meaning model (ensemble.py): an embedding model (Qwen3-Embedding, bge-m3 before decision 0012) turns the email into numbers, the same logistic regression is
                   learned on them. Added by ceva-train; the helper also runs without it.
 The two models vote together: their calibrated chances are averaged (the ensemble), and a value is filled only
 above a line that gave at least 97% right on the validation tickets. Then:

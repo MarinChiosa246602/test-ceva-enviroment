@@ -27,14 +27,15 @@ from ceva_helper.core.settings import (
     DRAFT_BACKEND,
     DRAFT_MODEL,
     EMBED_MODEL,
-    LOCAL_HOSTS,
     OLLAMA_URL,
     PACKAGE_DIR,
     PROJECT_DIR,
     RULES_FILE,
     SIM_DIR,
     TEST_START,
+    VLLM_SERVERS,
     VLLM_URL,
+    vllm_host_ok,
 )
 from ceva_helper.lists.supplier_names import load_supplier_names, supplier_dict
 
@@ -140,15 +141,24 @@ def ollama_models():
 
 
 def vllm_models():
-    """The model ids the local vLLM server serves (only when it writes the drafts), or None when it does not answer."""
-    if (urllib.parse.urlsplit(VLLM_URL).hostname or "") not in LOCAL_HOSTS:
-        return None
+    """The model ids the vLLM servers serve (only when they write the drafts), or None when none answers.
+
+    One server (VLLM_URL), or every server of CEVA_VLLM_SERVERS (the platform); a server that is not
+    this laptop (or the trusted service name) is never asked.
+    """
+    addresses = [address for _model, address in VLLM_SERVERS] or [VLLM_URL]
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    try:
-        with opener.open(VLLM_URL.rstrip("/") + "/v1/models", timeout=3) as resp:  # noqa: S310
-            return [m["id"] for m in json.loads(resp.read())["data"]]
-    except (OSError, ValueError, KeyError):
-        return None
+    served, answered = [], False
+    for address in addresses:
+        if not vllm_host_ok(address):
+            continue
+        try:
+            with opener.open(address.rstrip("/") + "/v1/models", timeout=3) as resp:  # noqa: S310
+                served += [m["id"] for m in json.loads(resp.read())["data"]]
+            answered = True
+        except (OSError, ValueError, KeyError):
+            continue
+    return served if answered else None
 
 
 def main(argv=None):
@@ -195,7 +205,11 @@ def main(argv=None):
     print(f"  meaning model        : {EMBED_MODEL}")
     print(f"  draft backend        : {DRAFT_BACKEND}")
     if DRAFT_BACKEND == "vllm":
-        print(f"  VLLM_URL             : {VLLM_URL}")
+        if VLLM_SERVERS:
+            for model, address in VLLM_SERVERS:
+                print(f"  vLLM server          : {model} at {address}")
+        else:
+            print(f"  VLLM_URL             : {VLLM_URL}")
     print(f"  draft model          : {DRAFT_MODEL}")
     print(f"  test start (build)   : {TEST_START}")
     store = SIM_DIR / "helper_store.sqlite"
@@ -217,9 +231,10 @@ def main(argv=None):
     if models is None:
         print("  Ollama               : not answering (only needed for field models and the draft)")
     else:
-        embed = [m for m in models if m.startswith("bge-m3")]
+        embed = [m for m in models if m.split(":")[0] == EMBED_MODEL.split(":")[0]]
         print(f"  Ollama models        : {len(models)} installed")
-        print(f"  Ollama bge-m3        : {'yes (' + ', '.join(embed) + ')' if embed else 'no'}")
+        label = f"Ollama {EMBED_MODEL.split(':')[0]}".ljust(21)
+        print(f"  {label}: {'yes (' + ', '.join(embed) + ')' if embed else 'no'}")
         if DRAFT_BACKEND == "ollama":  # with vLLM the draft model is not in Ollama
             print(f"  Ollama draft model   : {'yes' if DRAFT_MODEL in models else 'no'}")
     if DRAFT_BACKEND == "vllm":
