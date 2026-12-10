@@ -12,6 +12,8 @@ Change these with environment variables, never in the code, so the same code run
     CEVA_DRAFT_BACKEND  which local server writes the draft: "ollama" (default) or "vllm" (decision 0008)
     VLLM_URL          the local vLLM server, only used when CEVA_DRAFT_BACKEND is vllm; default
                       http://127.0.0.1:8000 (this laptop only)
+    CEVA_DRAFT_TIMEOUT  seconds the draft waits for the model (default 180); a CPU server needs more for
+                      the first draft, which also loads the model
     CEVA_TICKETS_FILE the ticket list export (xlsx, sheet "first line call"); default the 5 Oct file in 01 Tickets
     CEVA_TEXT_FILE    the Request and Action text export (csv: naam, verzoek, actie); default the 3 Oct file in 02
     CEVA_TEST_START   the build learns from tickets before this day and tests on the ones from it; default 2026-07-01
@@ -20,6 +22,7 @@ The files that ship inside the package (registry.yaml and rules/learned_rules.js
 are found with importlib.resources, so they are found the same way in every install.
 """
 
+import math
 import os
 import urllib.parse
 import urllib.request
@@ -66,6 +69,12 @@ EMBED_MODEL = os.environ.get("CEVA_EMBED_MODEL", "bge-m3")
 # and the tests that were measured with it.
 DEFAULT_DRAFT_MODEL = "hf.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF:Q4_K_M"
 QWEN_DRAFT_MODEL = "hf.co/unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M"
+MINISTRAL_8B_DRAFT_MODEL = "hf.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M"
+# the two draft buttons of the agent card (label, Ollama tag): the same message written by each model
+DRAFT_BUTTON_MODELS = (
+    ("Ministral 3 8B", MINISTRAL_8B_DRAFT_MODEL),
+    ("Ministral 3 14B", DEFAULT_DRAFT_MODEL),
+)
 # Qwen3-8B (Alibaba, Apache 2.0), the model of https://recipes.vllm.ai/Qwen/Qwen3-8B. Not benchmarked
 # and not the default (decision 0006 point 3 and decision 0008): switch it on with the settings.
 QWEN3_8B_DRAFT_MODEL = "hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M"  # the Ollama tag (about 5 GB, 4-bit)
@@ -81,6 +90,19 @@ if DRAFT_BACKEND not in DRAFT_BACKENDS:
         "(or remove it for ollama)."
     )
 VLLM_URL = os.environ.get("VLLM_URL", "").strip() or "http://127.0.0.1:8000"
+
+
+def _timeout_seconds(text, default=180):
+    """CEVA_DRAFT_TIMEOUT as a number of seconds; a missing or unusable value means the default."""
+    try:
+        value = float(text)
+    except ValueError:
+        return default
+    # nan, inf and 0 or less mean nothing to a socket (inf even raises OverflowError); one day at most
+    return min(value, 86400.0) if math.isfinite(value) and value > 0 else default
+
+
+DRAFT_TIMEOUT = _timeout_seconds(os.environ.get("CEVA_DRAFT_TIMEOUT", ""))
 # an Ollama tag means nothing to vLLM, so each backend has its own default model
 DRAFT_MODEL = os.environ.get("CEVA_DRAFT_MODEL", "").strip() or (
     DEFAULT_VLLM_DRAFT_MODEL if DRAFT_BACKEND == "vllm" else DEFAULT_DRAFT_MODEL
@@ -98,6 +120,17 @@ TEXT_FILE = Path(
 )
 TEST_START = os.environ.get("CEVA_TEST_START") or "2026-07-01"
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def draft_buttons():
+    """The draft buttons of the agent card: (label, model) pairs.
+
+    With vLLM there is one button for the draft model, because the Ollama tags of
+    DRAFT_BUTTON_MODELS mean nothing to vLLM.
+    """
+    if DRAFT_BACKEND == "vllm":
+        return (("Draft model", DRAFT_MODEL),)
+    return DRAFT_BUTTON_MODELS
 
 
 def draft_server():
