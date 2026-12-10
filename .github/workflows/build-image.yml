@@ -18,6 +18,7 @@ on:
       - README.md
       - src/**
       - research/**
+      - docker/**
       - .github/workflows/build-image.yml
   workflow_dispatch:
 

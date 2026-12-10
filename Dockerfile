@@ -10,10 +10,24 @@
 #                        page shows CEVA ticket text, and without a password it does not start.
 #                        Set it in the platform (Portainer), never in this repository.
 #
+#   CEVA_OLLAMA_MODEL    optional. An Ollama model to fetch and run INSIDE this container for the draft
+#                        message (for example hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M). Set CEVA_DRAFT_MODEL to the
+#                        same tag. Not set: no Ollama is started, the page runs on the rules alone.
+#
 # Try it on your own machine before you deploy:
 #   docker run --rm -p 8501:8501 -e CEVA_SERVER_ADDRESS=0.0.0.0 -e CEVA_APP_PASSWORD=choose-one <image>
 # (the image's own start command is used), then open http://localhost:8501 and log in with that password.
 
+# Stage 1: Ollama, CPU only (the platform has no graphics card). Pinned to one release and checked
+# against its sha256 (the digest GitHub shows for that file). Only this stage downloads it, so the
+# 1.7 GB archive is not a layer of the final image. The CUDA and ROCm libraries are cut out: they
+# are the biggest part and are never used without a graphics card.
+FROM python:3.12-slim-bookworm AS ollama
+RUN apt-get update     && apt-get install -y --no-install-recommends zstd     && rm -rf /var/lib/apt/lists/*
+ADD --checksum=sha256:cd138f8e33433ad7d5c227859e7dc04f6333e69fb1ad1729da5d972602064d7b     https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-linux-amd64.tar.zst /tmp/ollama.tar.zst
+RUN mkdir /ollama-root     && tar --zstd -xf /tmp/ollama.tar.zst -C /ollama-root     && rm -rf /ollama-root/lib/ollama/cuda_* /ollama-root/lib/ollama/rocm /tmp/ollama.tar.zst     && test -x /ollama-root/bin/ollama
+
+# Stage 2: the helper.
 FROM python:3.12-slim-bookworm
 
 # uv installs the exact versions of uv.lock (the same tool and lock file as the team uses).
@@ -26,6 +40,10 @@ ENV UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     PYTHONUNBUFFERED=1
 
+# Ollama from stage 1 (bin/ollama and lib/ollama go to /usr). It only starts when CEVA_OLLAMA_MODEL
+# is set (docker/start.sh); without it the image behaves as before.
+COPY --from=ollama /ollama-root/ /usr/
+
 WORKDIR /app
 
 # 1. the packages first (cached while pyproject.toml and uv.lock do not change)
@@ -37,15 +55,27 @@ COPY src ./src
 COPY research ./research
 # the evaluation dashboard (research/evaluation/eval_dashboard.py) reads this one file at run time
 COPY docs/dashboard/chart-notes.md ./docs/dashboard/chart-notes.md
-RUN uv sync --frozen --no-dev
+COPY docker/start.sh ./docker/start.sh
+RUN uv sync --frozen --no-dev && chmod 0755 /app/docker/start.sh
 
 # A user without rights: the app only needs to read /app and to write in /tmp.
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin ceva
+# /models holds the Ollama model files. Mount a volume there, or the model is fetched again at every
+# start. The folder belongs to ceva, so a new named volume is writable for that user.
+RUN mkdir /models && chown ceva /models
 USER ceva
 
+# Ollama, when it is started (see docker/start.sh): 127.0.0.1 only, no cloud features, one model kept
+# in memory (the first answer after a pause would otherwise wait for the model to load again).
 ENV PATH="/app/.venv/bin:$PATH" \
     HOME=/tmp \
-    CEVA_DATA_DIR=/data
+    CEVA_DATA_DIR=/data \
+    OLLAMA_HOST=127.0.0.1:11434 \
+    OLLAMA_MODELS=/models \
+    OLLAMA_NO_CLOUD=1 \
+    OLLAMA_KEEP_ALIVE=1h \
+    OLLAMA_NUM_PARALLEL=1 \
+    OLLAMA_MAX_LOADED_MODELS=1
 
 EXPOSE 8501
 
@@ -53,4 +83,4 @@ EXPOSE 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
     CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
 
-CMD ["ceva-app", "--server.port", "8501"]
+CMD ["/app/docker/start.sh", "ceva-app", "--server.port", "8501"]

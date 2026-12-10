@@ -3,3 +3,5 @@
 uv.lock text eol=lf
 # the rules file too: it ships inside the package and ceva-check-setup prints its short code
 src/ceva_helper/core/rules/learned_rules.json text eol=lf
+# the container start script runs on Linux: LF on every laptop
+docker/start.sh text eol=lf
