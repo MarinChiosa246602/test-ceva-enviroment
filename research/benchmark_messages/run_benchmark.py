@@ -9,6 +9,9 @@ RUN (from the top folder of the repository; Ollama running on 127.0.0.1; nothing
   real test tickets of folder 11 (locally, by the person who holds the data):
     uv run python research/benchmark_messages/run_benchmark.py --data real --limit 500 --contestants rules typical qwen3-4b
   add a model:  --contestants rules typical qwen3-4b ministral-3-8b gemma-4-e4b   (pull them in Ollama first)
+  Qwen3-8B:     --contestants rules qwen3-8b          (Ollama tag, pull it first)
+                CEVA_DRAFT_BACKEND=vllm  --contestants rules qwen3-8b-vllm   (a local vLLM server, decision 0008;
+                qwen3-8b-awq-vllm for the 4-bit build that fits 8 GB). The vllm rows need that backend.
   no judge:     --no-judge          judge on fewer tickets: --judge-sample 100
   CPU only:     --cpu               (Ollama option num_gpu 0, for the timing column)
 
@@ -39,11 +42,15 @@ from ceva_helper import draft as d
 from ceva_helper.core.settings import (
     DATA_DIR,
     DEFAULT_DRAFT_MODEL,
+    DEFAULT_VLLM_DRAFT_MODEL,
     EMBED_MODEL,
     FIRST_MESSAGE_FILE,
     OLLAMA_URL,
+    QWEN3_8B_DRAFT_MODEL,
     QWEN_DRAFT_MODEL,
     SIM_DIR,
+    VLLM_QWEN3_8B_AWQ_MODEL,
+    local_ollama_only,
 )
 from ceva_helper.fields import ensemble as ens
 from contestants import (
@@ -85,6 +92,12 @@ MODELS = {
     "ministral-3-14b": DEFAULT_DRAFT_MODEL,
     "ministral-3-8b": "hf.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF:Q4_K_M",
     "gemma-4-e4b": "hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M",
+    # Qwen3-8B, not benchmarked yet (decision 0008). "qwen3-8b" runs in Ollama; the two "-vllm" rows are
+    # model ids of a local vLLM server and only run with CEVA_DRAFT_BACKEND=vllm (BF16, about 16 GB,
+    # and the 4-bit AWQ build, about 6 GB).
+    "qwen3-8b": QWEN3_8B_DRAFT_MODEL,
+    "qwen3-8b-vllm": DEFAULT_VLLM_DRAFT_MODEL,
+    "qwen3-8b-awq-vllm": VLLM_QWEN3_8B_AWQ_MODEL,
 }
 HUMAN2 = "human2"  # the second human reference, scored like a contestant (made-up set only)
 # the columns of folder 11 that the real set reads (Call Number first: load_real reads it by place)
@@ -315,7 +328,8 @@ def main(argv=None, draft_fn=None, embed_fn=None, judge_call=None):
         "--contestants",
         nargs="+",
         default=["rules", "qwen3-4b"],
-        help="rules typical qwen3-4b ministral-3-8b gemma-4-e4b or any Ollama tag",
+        help="rules typical qwen3-4b ministral-3-8b gemma-4-e4b qwen3-8b qwen3-8b-vllm qwen3-8b-awq-vllm "
+        "or any model tag of the draft backend",
     )
     ap.add_argument(
         "--limit",
@@ -364,6 +378,10 @@ def main(argv=None, draft_fn=None, embed_fn=None, judge_call=None):
         help="status of CEVA's written AI OK, written into the results file",
     )
     a = ap.parse_args(argv)
+    if (
+        d.BACKEND == "vllm"
+    ):  # the masked email text goes to vLLM: this laptop only, never via a proxy
+        local_ollama_only()
 
     # ---- tickets
     hints = None  # usual kind of question per request type and site (real set only)
@@ -464,8 +482,11 @@ def main(argv=None, draft_fn=None, embed_fn=None, judge_call=None):
             fn = human2_fn
         else:
             if draft_fn is None:
-                if not d.ollama_ready(tag):
-                    say(f"{name}: model {tag} is not in Ollama, skipped (ollama pull it first)")
+                if not d.draft_ready(tag):
+                    say(
+                        f"{name}: model {tag} is not served by {d.BACKEND}, skipped "
+                        "(ollama pull it, or start vLLM with it, first)"
+                    )
                     continue
                 warm_up(tag, options)
             fn = model_fn_for(tag, kind=name.endswith("-kind"))
@@ -680,6 +701,7 @@ def main(argv=None, draft_fn=None, embed_fn=None, judge_call=None):
         "judge": judge_summary,
         "cpu_only": a.cpu,
         "ollama_url_local": OLLAMA_URL.startswith(("http://127.0.0.1", "http://localhost")),
+        "draft_backend": d.BACKEND,
         "margin95_pct_at_50": round(100 * margin95(0.5, len(items)), 1) if items else None,
         "contestants": table,
         "footer": [

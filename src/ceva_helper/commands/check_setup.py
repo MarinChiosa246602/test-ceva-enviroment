@@ -17,20 +17,24 @@ import os
 import platform
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from importlib import metadata
 from pathlib import Path
 
 from ceva_helper.core.settings import (
     DATA_DIR,
+    DRAFT_BACKEND,
     DRAFT_MODEL,
     EMBED_MODEL,
+    LOCAL_HOSTS,
     OLLAMA_URL,
     PACKAGE_DIR,
     PROJECT_DIR,
     RULES_FILE,
     SIM_DIR,
     TEST_START,
+    VLLM_URL,
 )
 from ceva_helper.lists.supplier_names import load_supplier_names, supplier_dict
 
@@ -135,6 +139,18 @@ def ollama_models():
         return None
 
 
+def vllm_models():
+    """The model ids the local vLLM server serves (only when it writes the drafts), or None when it does not answer."""
+    if (urllib.parse.urlsplit(VLLM_URL).hostname or "") not in LOCAL_HOSTS:
+        return None
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(VLLM_URL.rstrip("/") + "/v1/models", timeout=3) as resp:  # noqa: S310
+            return [m["id"] for m in json.loads(resp.read())["data"]]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def main(argv=None):
     """Print the fingerprint (ceva-check-setup). Returns the exit code."""
     ap = argparse.ArgumentParser(
@@ -142,7 +158,8 @@ def main(argv=None):
         description=(
             "Print a short fingerprint of this laptop's set-up (code, lock file, Python, packages, "
             "settings, rules), so two laptops can be compared. It reads only and writes nothing. "
-            "It asks the local Ollama (OLLAMA_URL, this laptop only) which models it has."
+            "It asks the local Ollama (OLLAMA_URL, this laptop only) which models it has, and the local "
+            "vLLM (VLLM_URL) when CEVA_DRAFT_BACKEND is vllm."
         ),
     )
     ap.parse_args(argv)
@@ -176,6 +193,9 @@ def main(argv=None):
     print(f"  data folder          : {source}, {'found' if DATA_DIR.exists() else 'not found'}")
     print(f"  OLLAMA_URL           : {OLLAMA_URL}")
     print(f"  meaning model        : {EMBED_MODEL}")
+    print(f"  draft backend        : {DRAFT_BACKEND}")
+    if DRAFT_BACKEND == "vllm":
+        print(f"  VLLM_URL             : {VLLM_URL}")
     print(f"  draft model          : {DRAFT_MODEL}")
     print(f"  test start (build)   : {TEST_START}")
     store = SIM_DIR / "helper_store.sqlite"
@@ -200,7 +220,15 @@ def main(argv=None):
         embed = [m for m in models if m.startswith("bge-m3")]
         print(f"  Ollama models        : {len(models)} installed")
         print(f"  Ollama bge-m3        : {'yes (' + ', '.join(embed) + ')' if embed else 'no'}")
-        print(f"  Ollama draft model   : {'yes' if DRAFT_MODEL in models else 'no'}")
+        if DRAFT_BACKEND == "ollama":  # with vLLM the draft model is not in Ollama
+            print(f"  Ollama draft model   : {'yes' if DRAFT_MODEL in models else 'no'}")
+    if DRAFT_BACKEND == "vllm":
+        served = vllm_models()
+        if served is None:
+            print("  vLLM                 : not answering (needed for the draft)")
+        else:
+            print(f"  vLLM models          : {len(served)} served")
+            print(f"  vLLM draft model     : {'yes' if DRAFT_MODEL in served else 'no'}")
     print(f"  OLLAMA_NO_CLOUD      : {os.environ.get('OLLAMA_NO_CLOUD') or 'not set'}")
     return 0
 

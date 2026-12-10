@@ -35,7 +35,7 @@ import urllib.request
 import numpy as np
 
 from ceva_helper.core import pipeline
-from ceva_helper.core.settings import OLLAMA_URL, SIM_DIR
+from ceva_helper.core.settings import DRAFT_BACKEND, OLLAMA_URL, SIM_DIR, VLLM_URL
 from ceva_helper.topdesk import readonly_test as td
 from ceva_helper.topdesk.fake_server import make_incidents
 
@@ -147,13 +147,17 @@ def make_embed_fn(model, cpu):
 
 
 def stay_local():
-    """Stop when OLLAMA_URL is another computer, and make the Ollama calls skip the proxy."""
-    host = urllib.parse.urlsplit(td.OLLAMA_URL).hostname or ""
-    if host not in td.LOCAL_HOSTS:
-        raise SystemExit(
-            f"OLLAMA_URL is {td.OLLAMA_URL}, which is not this laptop. Set it to "
-            "http://127.0.0.1:11434 (or remove it): the speed test only calls Ollama on this laptop."
-        )
+    """Stop when OLLAMA_URL (or VLLM_URL, when vLLM writes the drafts) is another computer, and make the calls skip the proxy."""
+    checks = [("OLLAMA_URL", td.OLLAMA_URL, "http://127.0.0.1:11434")]
+    if DRAFT_BACKEND == "vllm":
+        checks.append(("VLLM_URL", VLLM_URL, "http://127.0.0.1:8000"))
+    for name, url, example in checks:
+        host = urllib.parse.urlsplit(url).hostname or ""
+        if host not in td.LOCAL_HOSTS:
+            raise SystemExit(
+                f"{name} is {url}, which is not this laptop. Set it to {example} (or remove it): "
+                "the speed test only calls the local model servers on this laptop."
+            )
     td.no_proxy_for_ollama()
 
 
@@ -240,8 +244,10 @@ def main(argv=None):
         stay_local()
         from ceva_helper import draft
 
-        if not draft.ollama_ready():
-            print("Draft: Ollama or the draft model is not running. Step C is skipped.")
+        if not draft.draft_ready():
+            print(
+                "Draft: the model server (Ollama or vLLM) or the draft model is not running. Step C is skipped."
+            )
         else:
             options = {"num_gpu": 0} if a.cpu else None
             todo = list(zip(tickets, results, strict=True))[: a.draft + 1]

@@ -82,3 +82,7 @@ writes the same drafts as before. The two Qwen rows always use the default Qwen 
 `CEVA_DRAFT_MODEL`, so a row name always says which model ran.
 
 The result files of the 26 Nov run are not in the repo yet, because the team has not agreed on them.
+
+## Qwen3-8B rows (10 Dec)
+
+`qwen3-8b` (Ollama, 4-bit GGUF), `qwen3-8b-vllm` and `qwen3-8b-awq-vllm` (a local vLLM server, [decision 0008](../docs/decisions/0008-draft-on-a-local-vllm-server.md)) are benchmark rows, like the others they use fixed model ids and not `CEVA_DRAFT_MODEL`. The two `-vllm` rows need `CEVA_DRAFT_BACKEND=vllm` (and `VLLM_URL` if it is not `http://127.0.0.1:8000`); the results file records `draft_backend`. They have not been run yet.

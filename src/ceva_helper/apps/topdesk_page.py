@@ -42,12 +42,12 @@ import html  # noqa: E402  (the line above must come first)
 import os  # noqa: E402
 import re  # noqa: E402
 import types  # noqa: E402
-import urllib.parse  # noqa: E402
 
 import streamlit as st  # noqa: E402
 
 from ceva_helper.apps import login  # noqa: E402
 from ceva_helper.core import pipeline  # noqa: E402
+from ceva_helper.core.settings import draft_server_problem  # noqa: E402
 from ceva_helper.lists.supplier_names import load_supplier_names  # noqa: E402
 from ceva_helper.topdesk import live_scores  # noqa: E402
 from ceva_helper.topdesk import readonly_test as td  # noqa: E402
@@ -213,14 +213,18 @@ def hide_sender(body, sender):
 
 def write_draft(result, zero_code):
     """One draft for one ticket, on click only, with the local model on this laptop."""
-    host = urllib.parse.urlsplit(td.OLLAMA_URL).hostname or ""
-    if host not in td.LOCAL_HOSTS:
-        return {"draft": None, "problems": ["OLLAMA_URL is not this laptop, so no draft"]}
+    # the server that writes the draft: OLLAMA_URL, or VLLM_URL when CEVA_DRAFT_BACKEND is vllm
+    not_local = draft_server_problem()
+    if not_local:
+        return {"draft": None, "problems": [not_local]}
     td.no_proxy_for_ollama()
     from ceva_helper import draft  # imported only when a draft is asked
 
-    if not draft.ollama_ready():
-        return {"draft": None, "problems": ["Ollama or the draft model is not running"]}
+    if not draft.draft_ready():
+        return {
+            "draft": None,
+            "problems": ["The local AI model server or the draft model is not running"],
+        }
     parts = result["parts"]
     body = hide_sender(parts["body"], parts.get("sender"))
     sub = (result["proposals"].get("Subcategory") or (None,))[0]

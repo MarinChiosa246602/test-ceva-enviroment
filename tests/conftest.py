@@ -5,6 +5,7 @@ The settings are read when the package is imported, so they are set here, at the
   - every CEVA_* environment variable of this laptop is removed (data folder, export files,
     supplier file, rules file, text mode, meaning model, draft model, test start), so the tests
     never read CEVA's real files and give the same results everywhere;
+  - VLLM_URL is removed too (the tests expect its default, 127.0.0.1:8000);
   - OLLAMA_URL points at a closed port on this laptop (127.0.0.1:9), so no test can reach a
     running Ollama. The tests that need an answer from Ollama replace it with a made-up one;
   - Streamlit's server.address is 127.0.0.1, as apps/launch.py always sets it. The pages refuse
@@ -20,6 +21,7 @@ from streamlit import config
 for name in [name for name in os.environ if name.upper().startswith("CEVA_")]:
     del os.environ[name]
 os.environ["OLLAMA_URL"] = "http://127.0.0.1:9"
+os.environ.pop("VLLM_URL", None)  # the default 127.0.0.1:8000, whatever this laptop has set
 config.set_option("server.address", "127.0.0.1")
 
 

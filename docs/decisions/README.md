@@ -12,6 +12,7 @@ One short file per decision: what we decided, why, what else we looked at, and w
 | [0005](0005-package-version-policy.md) | We keep the package versions we tested, and pause dependabot until 15 January | The pins of the tested package; security updates stay on; every version change is its own pull request. |
 | [0006](0006-draft-model-setting-and-llm-changes.md) | The draft model is a setting, and every LLM change is a small pull request | `CEVA_DRAFT_MODEL`; the kind-first mode is off by default. |
 | [0007](0007-a-13th-command-for-monitoring.md) | A 13th command, `ceva-monitor`, for monitoring categories and volumes | Weekly signals and flags into the dashboard's run history; it ships to CEVA. |
+| [0008](0008-draft-on-a-local-vllm-server.md) | The draft can also use a local vLLM server (opt-in), and Qwen3-8B is the first model to try on it | `CEVA_DRAFT_BACKEND=vllm`, `VLLM_URL`; local only; the default stays Ollama and Ministral; not benchmarked. |
 
 Each record says its own status. A record that says "Accepted when this pull request is merged" is accepted once it is on `dev`.
 
