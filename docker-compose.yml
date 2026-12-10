@@ -14,8 +14,17 @@
 # owner), and listens inside the container on 8501. It is plain HTTP unless the platform puts
 # HTTPS in front of it.
 #
-# There is no Ollama on the platform, so the page runs on the rules alone (no meaning model, no
-# draft). Ask the platform owner before changing that.
+# THE DRAFT MODEL (decision 0009). Ollama runs inside this same container, on 127.0.0.1 only, so the
+# ticket text never leaves the container (the helper refuses any other address). It runs on the CPU:
+# the platform has no graphics card. The model (about 5 GB) is fetched on the first start into the
+# ceva-models volume, in the background: the page is up at once and the draft button appears when the
+# model is there. Check the progress in the container: cat /tmp/ollama-pull.log
+# To switch the draft off again, remove CEVA_OLLAMA_MODEL and CEVA_DRAFT_MODEL (the page then runs on
+# the rules alone, as before). The meaning model (bge-m3) is not part of this: still the rules alone.
+#
+# DO NOT DEPLOY THIS FILE WITH THE OLD IMAGE TAG. The start command below (docker/start.sh) and
+# Ollama exist only in images built after decision 0009 was merged. After the merge, the "Build
+# Image" workflow builds one: put the commit hash of that build in the image tag, then redeploy.
 #
 # Edit this file and redeploy the stack. Do not change the running container (Duplicate/Edit):
 # Swarm manages the service and would undo it.
@@ -23,18 +32,32 @@ services:
   ceva-app:
     image: ghcr.io/marinchiosa246602/test-ceva-enviroment:ab8a1caf41ad2aa12a37dde2574650d14dbbd06f
     # The start command is set here, so the platform cannot start the image without it.
-    command: ["/app/.venv/bin/ceva-app", "--server.port", "8501"]
+    command: ["/app/docker/start.sh", "/app/.venv/bin/ceva-app", "--server.port", "8501"]
     environment:
       CEVA_DATA_DIR: /data
       # "Only inside this container" (127.0.0.1) would make the page unreachable on the platform.
       CEVA_SERVER_ADDRESS: 0.0.0.0
       CEVA_APP_PASSWORD: ${CEVA_APP_PASSWORD:?Set CEVA_APP_PASSWORD in the stack environment variables in Portainer}
+      # The draft model: Qwen3-8B, 4-bit (decision 0009). The same tag twice: the first is what
+      # Ollama fetches and runs, the second is what the draft asks for.
+      CEVA_OLLAMA_MODEL: hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M
+      CEVA_DRAFT_MODEL: hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M
     ports:
       - "32030:8501"
     volumes:
       # field_model.joblib of ceva-train goes in "10 Simulated TOPdesk (Plan B)" of this volume,
       # read-only for the page. Without it the page uses the rules alone and says so.
       - ceva-data:/data:ro
+      # the Ollama model files: without this volume the model is fetched again at every start
+      - ceva-models:/models
+    # The model needs about 6 to 8 GB of memory. The limit keeps it from taking more of the shared
+    # platform. No CPU limit on purpose: the model server picks its threads from the cores it sees, and
+    # a CPU quota below that would make it slower, not faster. Change it only after measuring.
+    deploy:
+      resources:
+        limits:
+          memory: 16G
 
 volumes:
   ceva-data:
+  ceva-models:
